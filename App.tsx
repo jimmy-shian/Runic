@@ -1,4 +1,5 @@
 import { SplashAd } from './components/SplashAd';
+import { StudioAnnouncementOverlay } from './components/StudioAnnouncementOverlay';
 import { EdgeAdBanner } from './components/EdgeAdBanner';
 import React, { useState, useEffect, useCallback } from 'react';
 import { preloadRuneImages, retryPreloadRuneImages } from './runeAssets';
@@ -256,6 +257,7 @@ const App: React.FC = () => {
           onRetryAssets={handleRetryAssets}
         />
       )}
+      <StudioAnnouncementOverlay appId="runic" blocked={showSplash} />
 
       {isLandscape ? (
         /* ========== 橫向模式 (Landscape)：左資訊 / 中棋盤 / 右按鈕 ========== */
