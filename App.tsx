@@ -3,6 +3,7 @@ import { StudioAnnouncementOverlay } from './components/StudioAnnouncementOverla
 import { EdgeAdBanner } from './components/EdgeAdBanner';
 import React, { useState, useEffect, useCallback } from 'react';
 import { preloadRuneImages, retryPreloadRuneImages } from './runeAssets';
+import { LV5_BONUS_SCORE } from './constants';
 import { useSound } from './hooks/useSound';
 import { useGameLogic } from './hooks/useGameLogic';
 import { GameBoard } from './components/GameBoard';
@@ -25,8 +26,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 
 const App: React.FC = () => {
+  const { t } = useTranslation();
   const [showSplash, setShowSplash] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
@@ -154,10 +157,10 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         className="p-2 md:p-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition flex items-center justify-center gap-2 active:scale-95"
-        title="符文圖鑑"
+        title={t('menu.collection')}
       >
         <BookOpen className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">符文圖鑑</span>}
+        {isMobile && <span className="text-sm font-bold">{t('menu.collection')}</span>}
       </button>
 
       <button
@@ -166,10 +169,10 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         className="p-2 md:p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition flex items-center justify-center gap-2 active:scale-95"
-        title="煉金手札"
+        title={t('menu.alchemy')}
       >
         <BarChart3 className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">煉金手札</span>}
+        {isMobile && <span className="text-sm font-bold">{t('menu.alchemy')}</span>}
       </button>
 
       <button
@@ -178,10 +181,10 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         className="p-2 md:p-2.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 transition flex items-center justify-center gap-2 active:scale-95"
-        title="戰術重洗"
+        title={t('menu.reshuffle')}
       >
         <Shuffle className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">戰術重洗</span>}
+        {isMobile && <span className="text-sm font-bold">{t('menu.reshuffle')}</span>}
       </button>
 
       <button
@@ -190,10 +193,10 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         className="p-2 md:p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition flex items-center justify-center gap-2 active:scale-95"
-        title="重新開始"
+        title={t('common.restart')}
       >
         <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">重新開始</span>}
+        {isMobile && <span className="text-sm font-bold">{t('common.restart')}</span>}
       </button>
 
       <button
@@ -202,23 +205,23 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         className="p-2 md:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700 flex items-center justify-center gap-2 active:scale-95"
-        title="操作說明"
+        title={t('menu.howto')}
       >
         <HelpCircle className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">操作說明</span>}
+        {isMobile && <span className="text-sm font-bold">{t('menu.howto')}</span>}
       </button>
 
       <button
         onClick={handleEnterFullscreen}
         className="p-2 md:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700 flex items-center justify-center gap-2 active:scale-95"
-        title="全螢幕"
+        title={t('common.fullscreen')}
       >
         <Maximize2 className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">全螢幕</span>}
+        {isMobile && <span className="text-sm font-bold">{t('common.fullscreen')}</span>}
       </button>
 
       <button
-        title={soundEnabled ? '關閉音效' : '開啟音效'}
+        title={soundEnabled ? t('common.soundOn') : t('common.soundOff')}
         aria-pressed={soundEnabled}
         onClick={() => setSoundEnabled((value) => !value)}
         className="p-2 md:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700 flex items-center justify-center gap-2 active:scale-95"
@@ -228,7 +231,7 @@ const App: React.FC = () => {
         ) : (
           <VolumeX className="w-4 h-4 md:w-5 md:h-5 text-slate-500" />
         )}
-        {isMobile && <span className="text-sm font-bold">音效</span>}
+        {isMobile && <span className="text-sm font-bold">{t('common.sound')}</span>}
       </button>
     </>
   );
@@ -285,13 +288,13 @@ const App: React.FC = () => {
 
             <div className="flex flex-col gap-2 my-auto w-full">
               <div className="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 shadow-md flex flex-col gap-0.5">
-                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">分數</span>
+                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('common.score')}</span>
                 <span className="text-2xl font-mono font-bold text-emerald-400 drop-shadow-sm">
                   {score.toLocaleString()}
                 </span>
               </div>
               <div className="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 shadow-md flex flex-col gap-0.5">
-                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">步數</span>
+                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('common.moves')}</span>
                 <span className="text-2xl font-mono font-bold text-blue-400 drop-shadow-sm">
                   {moves}
                 </span>
@@ -299,8 +302,8 @@ const App: React.FC = () => {
             </div>
 
             <div className="text-[10px] text-slate-400/80 leading-relaxed bg-slate-900/40 p-2 rounded-xl border border-slate-800/40">
-              <p>連線 3 個相同符文進行合成。</p>
-              <p className="mt-0.5 text-slate-500">拖至外圍插槽可銷毀符文。</p>
+              <p>{t('game.hintMatch')}</p>
+              <p className="mt-0.5 text-slate-500">{t('game.hintVoid')}</p>
             </div>
           </div>
 
@@ -373,7 +376,7 @@ const App: React.FC = () => {
                     <button
                       onClick={() => setIsMenuOpen(!isMenuOpen)}
                       className="p-1.5 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-700/80 hover:bg-slate-800 active:scale-95 transition"
-                      title="選單"
+                      title={t('common.menu')}
                     >
                       {isMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
                     </button>
@@ -404,13 +407,13 @@ const App: React.FC = () => {
                 {/* 緊湊計分列 */}
                 <div className="w-full flex gap-2 px-1">
                   <div className="flex-1 bg-slate-900/80 rounded-xl py-1 px-3 border border-slate-800 flex items-center justify-between shadow-sm">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">分數</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('common.score')}</span>
                     <span className="text-base font-mono font-bold text-emerald-400">
                       {score.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex-1 bg-slate-900/80 rounded-xl py-1 px-3 border border-slate-800 flex items-center justify-between shadow-sm">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">步數</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('common.moves')}</span>
                     <span className="text-base font-mono font-bold text-blue-400">
                       {moves}
                     </span>
@@ -421,15 +424,15 @@ const App: React.FC = () => {
               /* 全螢幕模式簡化 HUD */
               <div className="w-full flex items-center justify-between px-2 py-1">
                 <div className="flex items-center gap-3 bg-slate-900/90 px-3 py-1 rounded-lg border border-slate-800 text-xs font-mono">
-                  <span className="text-slate-400">分 <span className="text-emerald-400 font-bold ml-1">{score}</span></span>
-                  <span className="text-slate-400">步 <span className="text-blue-400 font-bold ml-1">{moves}</span></span>
+                  <span className="text-slate-400">{t('common.scoreShort')} <span className="text-emerald-400 font-bold ml-1">{score}</span></span>
+                  <span className="text-slate-400">{t('common.movesShort')} <span className="text-blue-400 font-bold ml-1">{moves}</span></span>
                 </div>
                 <button
                   onClick={handleExitFullscreen}
                   className="p-1 px-2.5 rounded-lg bg-slate-900/90 text-slate-200 border border-slate-700 flex items-center gap-1 text-xs"
                 >
                   <Minimize2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>退出</span>
+                  <span>{t('common.exit')}</span>
                 </button>
               </div>
             )}
@@ -486,7 +489,7 @@ const App: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <h2 className="text-xl font-bold mb-5 flex items-center gap-2.5 text-white">
-                <HelpCircle className="text-blue-500 w-6 h-6" /> 符文操作手冊
+                <HelpCircle className="text-blue-500 w-6 h-6" /> {t('help.title')}
               </h2>
               <ul className="space-y-4 text-slate-300 text-xs">
                 <li className="flex gap-3 items-start">
@@ -494,12 +497,12 @@ const App: React.FC = () => {
                     <Move className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-emerald-200 block uppercase tracking-wide mb-0.5">連線與計分</strong>
-                    <p>水平或垂直連線 3 個以上相同符文即可消除並合成更高階符文。</p>
+                    <strong className="text-emerald-200 block uppercase tracking-wide mb-0.5">{t('help.scoreTitle')}</strong>
+                    <p>{t('help.scoreDesc')}</p>
                     <ul className="list-disc list-inside mt-1 text-[11px] text-slate-400 space-y-0.5">
-                      <li>Lv1 ~ Lv4 消除：獲得 <span className="text-emerald-300">等級 x 數量</span> 分。</li>
-                      <li><span className="text-amber-400">Lv5 (終極神龍)</span>：觸發全行列消除光芒！</li>
-                      <li>Lv5 額外獎勵：消除或銷毀皆獲 <span className="text-amber-400">+10 分</span>。</li>
+                      <li>{t('help.ruleLv')}</li>
+                      <li><span className="text-amber-400">{t('help.lv5Name')}</span>{t('help.ruleLv5')}</li>
+                      <li>{t('help.ruleBonus', { bonus: t('help.bonusPts', { n: LV5_BONUS_SCORE }) })}</li>
                     </ul>
                   </div>
                 </li>
@@ -508,8 +511,8 @@ const App: React.FC = () => {
                     <Shuffle className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-indigo-200 block uppercase tracking-wide mb-0.5">戰術重洗</strong>
-                    卡關時可打亂棋盤符文，尋找新的連線機會。
+                    <strong className="text-indigo-200 block uppercase tracking-wide mb-0.5">{t('help.reshuffleTitle')}</strong>
+                    {t('help.reshuffleDesc')}
                   </div>
                 </li>
                 <li className="flex gap-3 items-start">
@@ -517,8 +520,8 @@ const App: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <strong className="text-red-200 block uppercase tracking-wide mb-0.5">虛空銷毀</strong>
-                    將暫時不需要的符文拖曳至棋盤外圍虛空插槽即可銷毀。
+                    <strong className="text-red-200 block uppercase tracking-wide mb-0.5">{t('help.voidTitle')}</strong>
+                    {t('help.voidDesc')}
                   </div>
                 </li>
               </ul>

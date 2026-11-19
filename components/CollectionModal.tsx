@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RuneImage } from './RunePiece';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, X, Sparkles, Award } from 'lucide-react';
@@ -11,31 +12,24 @@ interface CollectionModalProps {
   collection: Record<RuneType, Record<RuneLevel, number>>;
 }
 
-const TYPE_NAMES_ZH: Record<RuneType, string> = {
-  [RuneType.Fire]: '烈焰',
-  [RuneType.Water]: '流水',
-  [RuneType.Wood]: '常青',
-  [RuneType.Earth]: '大地',
-  [RuneType.Lightning]: '雷霆',
+const TYPE_KEYS: Record<RuneType, string> = {
+  [RuneType.Fire]: 'fire',
+  [RuneType.Water]: 'water',
+  [RuneType.Wood]: 'wood',
+  [RuneType.Earth]: 'earth',
+  [RuneType.Lightning]: 'lightning',
 };
 
-const LEVEL_NAMES_ZH: Record<RuneLevel, string> = {
-  [RuneLevel.Drop]: '元質精粹',
-  [RuneLevel.Gem]: '成長結晶',
-  [RuneLevel.Crystal]: '純淨晶石',
-  [RuneLevel.Tome]: '魔法典籍',
-  [RuneLevel.Blade]: '終極神器',
-};
-
-const LEVEL_DESC_ZH: Record<RuneLevel, string> = {
-  [RuneLevel.Drop]: '掉落獲得的基礎元素，三顆相連即可融合進階。',
-  [RuneLevel.Gem]: '凝聚元素力量的晶核，消除獲得基本倍率分數。',
-  [RuneLevel.Crystal]: '純粹厚重的魔法晶石，合成高級符文的重要階梯。',
-  [RuneLevel.Tome]: '記載遠古奧秘的魔法典籍，散發濃郁的元素波動。',
-  [RuneLevel.Blade]: '元素力量頂點的神器！消除觸發全行/全列摧毀並額外獲得 +10 分！',
+const LEVEL_KEYS: Record<RuneLevel, string> = {
+  [RuneLevel.Drop]: 'drop',
+  [RuneLevel.Gem]: 'gem',
+  [RuneLevel.Crystal]: 'crystal',
+  [RuneLevel.Tome]: 'tome',
+  [RuneLevel.Blade]: 'blade',
 };
 
 export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClose, collection }) => {
+  const { t } = useTranslation();
   const [previewRune, setPreviewRune] = useState<{ type: RuneType; level: RuneLevel } | null>(null);
 
   if (!isOpen) return null;
@@ -63,13 +57,13 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                 <h2 className="text-xl md:text-2xl font-bold flex items-center gap-3 text-white">
                     <BookOpen className="text-amber-400 w-6 h-6 md:w-7 md:h-7" /> 
                     <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-orange-300 to-amber-200">
-                        符文圖鑑
+                        {t('collection.title')}
                     </span>
                 </h2>
                 <button 
                     onClick={onClose}
                     className="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition"
-                    title="關閉"
+                    title={t('common.close')}
                 >
                     <X className="w-6 h-6" />
                 </button>
@@ -84,7 +78,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                         <thead>
                             <tr className="border-b border-slate-800">
                                 <th className="p-2.5 md:p-3 text-center text-slate-400 text-xs uppercase tracking-wider whitespace-nowrap sticky left-0 z-20 bg-slate-900 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]">
-                                    元素
+                                    {t('collection.element')}
                                 </th>
                                 {runeLevels.map(lvl => (
                                     <th key={`col-${lvl}`} className="p-2.5 md:p-3 text-center whitespace-nowrap min-w-[64px] md:min-w-[84px]">
@@ -119,7 +113,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                                                     <div 
                                                       onClick={() => setPreviewRune({ type, level: lvl as RuneLevel })}
                                                       className="flex flex-col items-center justify-center relative cursor-pointer group/item select-none"
-                                                      title="點擊展開大圖"
+                                                      title={t('collection.tapExpand')}
                                                     >
                                                         <div className={`
                                                             w-11 h-11 md:w-13 md:h-13 rounded-2xl flex items-center justify-center border transition-all duration-200 transform group-hover/item:scale-105 active:scale-95
@@ -152,7 +146,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                 
                 {/* 簡短不囉嗦的說明文字 */}
                 <div className="mt-4 text-center text-xs text-slate-400 font-medium">
-                    * 首次合成符文即可解鎖圖鑑
+                    * {t('collection.unlockHint')}
                 </div>
 
             </div>
@@ -166,9 +160,9 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                 const pTypeConfig = TYPE_CONFIG[pType];
                 const count = collection[pType]?.[pLevel] || 0;
                 const isUnlocked = count > 0;
-                const typeNameZh = TYPE_NAMES_ZH[pType];
-                const levelNameZh = LEVEL_NAMES_ZH[pLevel];
-                const descZh = LEVEL_DESC_ZH[pLevel];
+                const typeNameZh = t(`collection.types.${TYPE_KEYS[pType]}`);
+                const levelNameZh = t(`collection.levels.${LEVEL_KEYS[pLevel]}`);
+                const descZh = t(`collection.descs.${LEVEL_KEYS[pLevel]}`);
 
                 return (
                     <motion.div
@@ -197,7 +191,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                             <button
                                 onClick={() => setPreviewRune(null)}
                                 className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                                title="關閉大圖"
+                                title={t('collection.closeImage')}
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -229,15 +223,15 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                             {/* 等級與解鎖狀態標籤 */}
                             <div className="flex items-center gap-2 mb-4 mt-1">
                                 <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold border ${pTypeConfig.border} ${pTypeConfig.color} bg-slate-800/70`}>
-                                    {typeNameZh}屬性
+                                    {t('collection.typeAttr', { name: typeNameZh })}
                                 </span>
                                 {isUnlocked ? (
                                     <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                                        <Award className="w-3 h-3" /> 已解鎖 ({count} 次)
+                                        <Award className="w-3 h-3" /> {t('collection.unlocked', { count })}
                                     </span>
                                 ) : (
                                     <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700">
-                                        尚未解鎖
+                                        {t('collection.locked')}
                                     </span>
                                 )}
                             </div>
@@ -246,9 +240,9 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                             <div className="w-full bg-slate-800/60 rounded-2xl p-3.5 border border-slate-700/50 text-left text-xs text-slate-300 leading-relaxed mb-5">
                                 <p className="mb-2 text-slate-200">{descZh}</p>
                                 <div className="text-[11px] text-slate-400 border-t border-slate-700/50 pt-2 flex justify-between">
-                                    <span>消除分數：+{SCORE_TABLE[pLevel]} 分 / 顆</span>
+                                    <span>{t('collection.scorePerGem', { score: SCORE_TABLE[pLevel] })}</span>
                                     {pLevel === RuneLevel.Blade && (
-                                        <span className="text-amber-400 font-bold">神器獎勵：+{LV5_BONUS_SCORE} 分</span>
+                                        <span className="text-amber-400 font-bold">{t('collection.artifactBonus', { score: LV5_BONUS_SCORE })}</span>
                                     )}
                                 </div>
                             </div>
@@ -258,7 +252,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                                 onClick={() => setPreviewRune(null)}
                                 className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition border border-slate-700"
                             >
-                                關閉預覽
+                                {t('collection.closePreview')}
                             </button>
                         </motion.div>
                     </motion.div>

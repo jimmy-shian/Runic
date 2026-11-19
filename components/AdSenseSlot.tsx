@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { requestAdFill, useAdSenseSlot, type AdSlotKey } from '../src/lib/adsense';
 
 interface AdSenseSlotProps {
@@ -24,6 +25,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({
   fixed = false,
   fixedHeight = 100,
 }) => {
+  const { t } = useTranslation();
   const { client, slot, layout, format, renderable } = useAdSenseSlot(slotKey);
   const [failed, setFailed] = useState(false);
 
@@ -45,7 +47,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({
       return (
         <div className="flex items-center gap-2 font-mono text-[9px] text-slate-500">
           <span className="w-1.5 h-1.5 rounded-full bg-slate-700 animate-pulse" />
-          <span>贊助資訊準備中</span>
+          <span>{t('ads.preparing')}</span>
         </div>
       );
     }

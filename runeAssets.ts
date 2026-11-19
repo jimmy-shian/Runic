@@ -25,20 +25,22 @@ export const ORDERED_ELEMENTS: RuneType[] = [
   RuneType.Lightning,
 ];
 
-export const ELEMENT_NAMES: Record<RuneType, string> = {
-  [RuneType.Water]: '水元素',
-  [RuneType.Fire]: '火元素',
-  [RuneType.Wood]: '木元素',
-  [RuneType.Earth]: '土元素',
-  [RuneType.Lightning]: '雷元素',
+/** i18n 鍵（於元件內以 t() 取當地語言名稱） */
+export const ELEMENT_NAME_KEYS: Record<RuneType, string> = {
+  [RuneType.Water]: 'assets.types.water',
+  [RuneType.Fire]: 'assets.types.fire',
+  [RuneType.Wood]: 'assets.types.wood',
+  [RuneType.Earth]: 'assets.types.earth',
+  [RuneType.Lightning]: 'assets.types.lightning',
 };
 
-export const LEVEL_TITLES: Record<RuneLevel, string> = {
-  [RuneLevel.Drop]: '滴露 (Drop)',
-  [RuneLevel.Gem]: '結晶 (Gem)',
-  [RuneLevel.Crystal]: '典籍 (Tome)',
-  [RuneLevel.Tome]: '神劍 (Blade)',
-  [RuneLevel.Blade]: '終極神龍 (Ultimate)',
+/** 進化展示用：維持原始對應（Crystal 顯示下一階名稱） */
+export const LEVEL_TITLE_KEYS: Record<RuneLevel, string> = {
+  [RuneLevel.Drop]: 'assets.levels.drop',
+  [RuneLevel.Gem]: 'assets.levels.gem',
+  [RuneLevel.Crystal]: 'assets.levels.tome',
+  [RuneLevel.Tome]: 'assets.levels.blade',
+  [RuneLevel.Blade]: 'assets.levels.ultimate',
 };
 
 export const ALL_RUNE_ASSETS: RuneAssetInfo[] = ORDERED_ELEMENTS.flatMap((type) =>

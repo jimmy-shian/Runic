@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RuneLevel, RuneType } from '../types';
 import {
   ORDERED_ELEMENTS,
-  ELEMENT_NAMES,
-  LEVEL_TITLES,
+  ELEMENT_NAME_KEYS,
+  LEVEL_TITLE_KEYS,
   getRuneImageUrl,
   isRuneAssetLoaded,
 } from '../runeAssets';
@@ -30,13 +31,14 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
   failedCount,
   onRetry,
 }) => {
+  const { t } = useTranslation();
   const [elementIndex, setElementIndex] = useState(0);
   const [currentLevel, setCurrentLevel] = useState<RuneLevel>(RuneLevel.Drop);
 
   const currentType = ORDERED_ELEMENTS[elementIndex];
   const typeConfig = TYPE_CONFIG[currentType];
-  const elementName = ELEMENT_NAMES[currentType];
-  const levelTitle = LEVEL_TITLES[currentLevel];
+  const elementName = t(ELEMENT_NAME_KEYS[currentType]);
+  const levelTitle = t(LEVEL_TITLE_KEYS[currentLevel]);
   const isUltimate = currentLevel === RuneLevel.Blade;
 
   // 動態推進進化階段：Lv1 -> Lv2 -> Lv3 -> Lv4 -> Lv5 -> 下一個元素
@@ -143,7 +145,7 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
       {/* 底部：真實載入進度與狀態 */}
       <div className="w-full max-w-xs flex flex-col items-center gap-2">
         <div className="w-full flex justify-between items-center text-xs text-slate-400 font-mono">
-          <span>符文載入進度</span>
+          <span>{t('loader.progress')}</span>
           <span className="text-emerald-400 font-bold">{loadedCount} / {totalCount} ({percent}%)</span>
         </div>
 

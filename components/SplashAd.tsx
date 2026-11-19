@@ -1,5 +1,6 @@
 import adResetConfig from '../ad-reset-config.json';
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { showNativeAdInSlot, hideNativeAdInSlot } from '../src/lib/startup-ad';
 import { AdSenseSlot } from './AdSenseSlot';
 import { RuneMarqueeShowcase } from './RuneMarqueeShowcase';
@@ -33,6 +34,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
   failedCount,
   onRetryAssets,
 }) => {
+  const { t } = useTranslation();
   if (
     typeof window !== 'undefined' &&
     adResetConfig.token &&
@@ -119,7 +121,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-[11px] font-mono text-slate-400 tracking-wider">
-            {assetsReady ? '資源已就緒' : '素材準備中'}
+            {assetsReady ? t('splash.ready') : t('splash.preparing')}
           </span>
         </div>
 
@@ -127,7 +129,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
           onClick={handleBackdoorClick}
           className="cursor-default flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-mono"
         >
-          <span className="text-slate-400 text-[10px]">倒數</span>
+          <span className="text-slate-400 text-[10px]">{t('splash.countdown')}</span>
           <span className="text-amber-400 font-bold">{countdown}s</span>
         </div>
       </div>

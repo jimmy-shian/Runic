@@ -1,4 +1,5 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getRuneImageUrl } from '../runeAssets';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Rune, RuneLevel, RuneType } from '../types';
@@ -37,6 +38,7 @@ export const RuneImage: React.FC<{
   className?: string;
   glow?: boolean;
 }> = ({ type, level, className = '', glow = true }) => {
+  const { t } = useTranslation();
   const url = getRuneImageUrl(type, level);
   const [loadError, setLoadError] = useState(false);
   const typeConfig = TYPE_CONFIG[type];
@@ -55,7 +57,7 @@ export const RuneImage: React.FC<{
     return (
       <div
         className={`w-full h-full flex flex-col items-center justify-center rounded-xl border border-dashed border-red-500/80 bg-red-950/40 p-1 text-center ${className}`}
-        title={`PNG 素材遺失或載入失敗: ${type} Lv.${level}`}
+        title={t('assets.missing', { type, level })}
       >
         <span className="text-[9px] font-mono font-bold text-red-400">MISSING</span>
         <span className="text-[8px] text-red-400/80 font-mono">

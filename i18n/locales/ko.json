@@ -1,0 +1,110 @@
+{
+  "common": {
+    "appName": "Runic",
+    "close": "닫기",
+    "menu": "메뉴",
+    "fullscreen": "전체 화면",
+    "exit": "나가기",
+    "restart": "다시 시작",
+    "score": "점수",
+    "scoreShort": "점",
+    "moves": "이동",
+    "movesShort": "회",
+    "sound": "사운드",
+    "soundOn": "음소거",
+    "soundOff": "음소거 해제"
+  },
+  "menu": {
+    "collection": "룬 도감",
+    "alchemy": "연금 노트",
+    "reshuffle": "재배열",
+    "howto": "플레이 방법"
+  },
+  "game": {
+    "hintMatch": "같은 룬 3개를 연결해 합성.",
+    "hintVoid": "바깥 슬롯으로 드래그하면 파괴."
+  },
+  "help": {
+    "title": "룬 플레이 가이드",
+    "scoreTitle": "매치와 점수",
+    "scoreDesc": "같은 룬을 가로/세로 3개 이상 연결하면 제거·합성됩니다.",
+    "ruleLv": "Lv1~Lv4 제거: 레벨×개수 점.",
+    "ruleLv5": "Lv5(궁극의 용): 전체 행/열 폭발!",
+    "ruleBonus": "Lv5 제거·파괴 시 +10점.",
+    "reshuffleTitle": "재배열",
+    "reshuffleDesc": "막혔을 때 보드를 섞어 새 연결을 찾으세요.",
+    "voidTitle": "공동 파괴",
+    "voidDesc": "필요 없는 룬을 바깥 슬롯으로 드래그해 파괴.",
+    "lv5Name": "Lv5(궁극의 용)",
+    "bonusPts": "+{{n}}점"
+  },
+  "collection": {
+    "title": "룬 도감",
+    "element": "속성",
+    "unlockHint": "처음 합성하면 도감에 등록됩니다",
+    "tapExpand": "탭하여 확대",
+    "closeImage": "확대 닫기",
+    "closePreview": "미리보기 닫기",
+    "typeAttr": "{{name}} 속성",
+    "unlocked": "해금됨 ({{count}}회)",
+    "basic": "기본 원소",
+    "locked": "미해금",
+    "scorePerGem": "제거 점수: +{{score}}점/개",
+    "artifactBonus": "신기 보너스: +{{score}}점",
+    "types": {
+      "fire": "화염",
+      "water": "유수",
+      "wood": "상록",
+      "earth": "대지",
+      "lightning": "뇌정"
+    },
+    "levels": {
+      "drop": "정수",
+      "gem": "결정",
+      "crystal": "순결정",
+      "tome": "마도서",
+      "blade": "궁극 신기"
+    },
+    "descs": {
+      "drop": "기본 원소. 3개를 연결하면 합성됩니다.",
+      "gem": "제거 시 기본 배율 점수 획득.",
+      "crystal": "상위 룬으로 가는 중요한 단계.",
+      "tome": "고대의 비밀을 담은 책.",
+      "blade": "궁극의 신기! 제거 시 전체 행/열 파괴 + +10점."
+    }
+  },
+  "loader": {
+    "progress": "룬 로딩 중"
+  },
+  "showcase": {
+    "title": "룬 소재",
+    "ready": "모두 준비됨",
+    "synthesizing": "{{name}} 합성 중 ·"
+  },
+  "splash": {
+    "ready": "준비 완료",
+    "preparing": "소재 준비 중",
+    "countdown": "시작까지"
+  },
+  "ads": {
+    "preparing": "스폰서 정보 로딩 중"
+  },
+  "assets": {
+    "types": {
+      "water": "물 룬",
+      "fire": "불 룬",
+      "wood": "나무 룬",
+      "earth": "흙 룬",
+      "lightning": "번개 룬"
+    },
+    "levels": {
+      "drop": "드롭",
+      "gem": "젬",
+      "crystal": "크리스탈",
+      "tome": "톰",
+      "blade": "블레이드",
+      "ultimate": "얼티밋"
+    },
+    "missing": "PNG 소재 누락 또는 로드 실패: {{type}} Lv.{{level}}"
+  }
+}

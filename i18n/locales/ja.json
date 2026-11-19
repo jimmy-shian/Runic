@@ -1,0 +1,110 @@
+{
+  "common": {
+    "appName": "Runic",
+    "close": "閉じる",
+    "menu": "メニュー",
+    "fullscreen": "全画面",
+    "exit": "退出",
+    "restart": "リスタート",
+    "score": "スコア",
+    "scoreShort": "点",
+    "moves": "手数",
+    "movesShort": "手",
+    "sound": "サウンド",
+    "soundOn": "ミュート",
+    "soundOff": "ミュート解除"
+  },
+  "menu": {
+    "collection": "ルーン図鑑",
+    "alchemy": "錬金ノート",
+    "reshuffle": "シャッフル",
+    "howto": "遊び方"
+  },
+  "game": {
+    "hintMatch": "同じルーンを3つつなげて合成。",
+    "hintVoid": "外周スロットへドラッグで破壊。"
+  },
+  "help": {
+    "title": "ルーン操作ガイド",
+    "scoreTitle": "マッチとスコア",
+    "scoreDesc": "同じルーンを縦横に3つ以上つなげると消去・合成できます。",
+    "ruleLv": "Lv1〜Lv4 消去：レベル×数 のスコア。",
+    "ruleLv5": "Lv5（究極ドラゴン）：全行/全列を消去！",
+    "ruleBonus": "Lv5 の消去・破壊は +10 点。",
+    "reshuffleTitle": "シャッフル",
+    "reshuffleDesc": "手詰まりのとき盤面をシャッフル。",
+    "voidTitle": "ヴォイド破壊",
+    "voidDesc": "不要なルーンを外周スロットへ。",
+    "lv5Name": "Lv5（究極ドラゴン）",
+    "bonusPts": "+{{n}}点"
+  },
+  "collection": {
+    "title": "ルーン図鑑",
+    "element": "属性",
+    "unlockHint": "初合成で図鑑に登録されます",
+    "tapExpand": "タップで拡大",
+    "closeImage": "拡大を閉じる",
+    "closePreview": "プレビューを閉じる",
+    "typeAttr": "{{name}}属性",
+    "unlocked": "解放済み（{{count}} 回）",
+    "basic": "基本元素",
+    "locked": "未解放",
+    "scorePerGem": "消去スコア：+{{score}} 点/個",
+    "artifactBonus": "神器ボーナス：+{{score}} 点",
+    "types": {
+      "fire": "焔",
+      "water": "流水",
+      "wood": "常青",
+      "earth": "大地",
+      "lightning": "雷霆"
+    },
+    "levels": {
+      "drop": "精髄",
+      "gem": "結晶",
+      "crystal": "純結晶",
+      "tome": "魔導書",
+      "blade": "終極神器"
+    },
+    "descs": {
+      "drop": "基本元素。3つつなげると合成できます。",
+      "gem": "消去で基本スコアを獲得。",
+      "crystal": "高位ルーンへの重要ステップ。",
+      "tome": "古代の神秘を記した書。",
+      "blade": "終極の神器！消去で全行/全列を破壊し、+10 点。"
+    }
+  },
+  "loader": {
+    "progress": "ルーン読み込み中"
+  },
+  "showcase": {
+    "title": "ルーン素材",
+    "ready": "すべて準備完了",
+    "synthesizing": "{{name}}を合成中 ·"
+  },
+  "splash": {
+    "ready": "準備完了",
+    "preparing": "素材準備中",
+    "countdown": "開始まで"
+  },
+  "ads": {
+    "preparing": "スポンサー情報を読み込み中"
+  },
+  "assets": {
+    "types": {
+      "water": "水のルーン",
+      "fire": "火のルーン",
+      "wood": "木のルーン",
+      "earth": "土のルーン",
+      "lightning": "雷のルーン"
+    },
+    "levels": {
+      "drop": "ドロップ",
+      "gem": "ジェム",
+      "crystal": "クリスタル",
+      "tome": "トゥーム",
+      "blade": "ブレード",
+      "ultimate": "アルティメット"
+    },
+    "missing": "PNG素材が見つからないか読み込み失敗：{{type}} Lv.{{level}}"
+  }
+}

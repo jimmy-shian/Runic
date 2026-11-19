@@ -1,0 +1,110 @@
+{
+  "common": {
+    "appName": "Runic",
+    "close": "Close",
+    "menu": "Menu",
+    "fullscreen": "Fullscreen",
+    "exit": "Exit",
+    "restart": "Restart",
+    "score": "Score",
+    "scoreShort": "PTS",
+    "moves": "Moves",
+    "movesShort": "MV",
+    "sound": "Sound",
+    "soundOn": "Mute",
+    "soundOff": "Unmute"
+  },
+  "menu": {
+    "collection": "Rune Codex",
+    "alchemy": "Alchemy Notes",
+    "reshuffle": "Reshuffle",
+    "howto": "How to Play"
+  },
+  "game": {
+    "hintMatch": "Match 3 runes to synthesize.",
+    "hintVoid": "Drag to outer slots to destroy."
+  },
+  "help": {
+    "title": "Rune Handbook",
+    "scoreTitle": "Matching & Scoring",
+    "scoreDesc": "Match 3+ identical runes horizontally or vertically to clear and synthesize.",
+    "ruleLv": "Lv1–Lv4 clear: level × count points.",
+    "ruleLv5": "Lv5 (Ultimate Dragon): triggers full row/column blast!",
+    "ruleBonus": "Lv5 clear or destroy grants +10 points.",
+    "reshuffleTitle": "Reshuffle",
+    "reshuffleDesc": "Stuck? Shuffle the board for new matches.",
+    "voidTitle": "Void Destroy",
+    "voidDesc": "Drag unneeded runes to outer void slots to destroy them.",
+    "lv5Name": "Lv5 (Ultimate Dragon)",
+    "bonusPts": "+{{n}} pts"
+  },
+  "collection": {
+    "title": "Rune Codex",
+    "element": "Element",
+    "unlockHint": "Synthesize a rune once to unlock its entry",
+    "tapExpand": "Tap to enlarge",
+    "closeImage": "Close image",
+    "closePreview": "Close preview",
+    "typeAttr": "{{name}} type",
+    "unlocked": "Unlocked ({{count}} times)",
+    "basic": "Basic Element",
+    "locked": "Not unlocked",
+    "scorePerGem": "Clear score: +{{score}} pts each",
+    "artifactBonus": "Artifact bonus: +{{score}} pts",
+    "types": {
+      "fire": "Blaze",
+      "water": "Stream",
+      "wood": "Evergreen",
+      "earth": "Terra",
+      "lightning": "Thunder"
+    },
+    "levels": {
+      "drop": "Essence",
+      "gem": "Crystal Seed",
+      "crystal": "Pure Crystal",
+      "tome": "Arcane Tome",
+      "blade": "Ultimate Artifact"
+    },
+    "descs": {
+      "drop": "Basic element. Match three to synthesize upward.",
+      "gem": "Clearing yields the base score multiplier.",
+      "crystal": "A key step toward higher runes.",
+      "tome": "A tome of ancient mysteries.",
+      "blade": "Ultimate artifact! Clearing triggers full row/column blast plus +10 pts."
+    }
+  },
+  "loader": {
+    "progress": "Rune loading progress"
+  },
+  "showcase": {
+    "title": "Rune assets",
+    "ready": "All ready",
+    "synthesizing": "Synthesizing {{name}} ·"
+  },
+  "splash": {
+    "ready": "Assets ready",
+    "preparing": "Preparing assets",
+    "countdown": "Starts in"
+  },
+  "ads": {
+    "preparing": "Sponsor info loading"
+  },
+  "assets": {
+    "types": {
+      "water": "Water rune",
+      "fire": "Fire rune",
+      "wood": "Wood rune",
+      "earth": "Earth rune",
+      "lightning": "Lightning rune"
+    },
+    "levels": {
+      "drop": "Drop",
+      "gem": "Gem",
+      "crystal": "Crystal",
+      "tome": "Tome",
+      "blade": "Blade",
+      "ultimate": "Ultimate"
+    },
+    "missing": "PNG asset missing or failed to load: {{type}} Lv.{{level}}"
+  }
+}

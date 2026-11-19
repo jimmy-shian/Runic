@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import { RuneLevel, RuneType } from '../types';
 import {
   ORDERED_ELEMENTS,
-  ELEMENT_NAMES,
-  LEVEL_TITLES,
+  ELEMENT_NAME_KEYS,
+  LEVEL_TITLE_KEYS,
   getRuneImageUrl,
 } from '../runeAssets';
 import { TYPE_CONFIG } from '../constants';
@@ -84,6 +85,7 @@ export const RuneMarqueeShowcase: React.FC<RuneMarqueeShowcaseProps> = ({
   failedCount,
   onRetry,
 }) => {
+  const { t } = useTranslation();
   const [flashIndex, setFlashIndex] = useState(0);
 
   // 25 連閃計時：FLASH_STEP_MS × 25 = 5 秒一輪
@@ -158,11 +160,11 @@ export const RuneMarqueeShowcase: React.FC<RuneMarqueeShowcaseProps> = ({
           key={`${active.type}-${active.level}`}
           className="runic-caption text-xs font-medium text-slate-200"
         >
-          正在凝聚 {ELEMENT_NAMES[active.type]} ·{' '}
+          {t('showcase.synthesizing', { name: t(ELEMENT_NAME_KEYS[active.type]) })}{' '}
           <span className="font-mono font-bold" style={{ color: activeConfig.solidColor }}>
             Lv.{active.level}
           </span>{' '}
-          {LEVEL_TITLES[active.level]}
+          {t(LEVEL_TITLE_KEYS[active.level])}
         </span>
         <span className="hidden sm:inline text-[9px] text-slate-500 font-mono shrink-0">
           25 連閃 / 5s
@@ -172,9 +174,9 @@ export const RuneMarqueeShowcase: React.FC<RuneMarqueeShowcaseProps> = ({
       {/* 底部：素材載入進度（緊湊列，不佔用固定高度） */}
       <div className="w-full max-w-[300px] shrink-0">
         <div className="flex justify-between items-center text-[10px] font-mono text-slate-400">
-          <span>符文素材</span>
+          <span>{t('showcase.title')}</span>
           <span className={ready ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-            {ready ? '全部就緒' : `${loadedCount}/${totalCount} (${percent}%)`}
+            {ready ? t('showcase.ready') : `${loadedCount}/${totalCount} (${percent}%)`}
           </span>
         </div>
         <div className="h-1.5 mt-1 rounded-full bg-slate-800 overflow-hidden border border-slate-700/50">
