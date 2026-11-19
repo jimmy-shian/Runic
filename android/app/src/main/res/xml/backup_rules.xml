@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Runic 本機紀錄備份規則（API ≤ 30，android:fullBackupContent）。
+  遊戲紀錄存於 WebView localStorage（app_webview/Local Storage/），
+  指定備份該目錄（新舊兩代 WebView 路徑都涵蓋）與偏好設定，
+  讓「重新安裝／雲端還原／裝置轉移」時紀錄可以跟隨；
+  唯一清除途徑是遊戲內的「重置」按鈕，與系統備份無關。
+-->
+<full-backup-content>
+    <include domain="root" path="app_webview/Local Storage/"/>
+    <include domain="root" path="app_webview/Default/Local Storage/"/>
+    <include domain="sharedpref" path="."/>
+</full-backup-content>

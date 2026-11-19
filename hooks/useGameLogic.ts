@@ -1,7 +1,8 @@
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { GridState, Rune, RuneLevel, RuneType, SoundType, SwapSignal } from '../types';
 import { GRID_SIZE, RUNE_TYPES, SCORE_TABLE, LV5_BONUS_SCORE } from '../constants';
+import { clearRunicSave, loadRunicSave, saveRunicSave, RunicSavePayload, RunicSaveState } from '../src/lib/saveState';
 
 
 const createInitialStats = () => {
@@ -146,13 +147,21 @@ export const createInitialGrid = (): GridState => {
 };
 
 export const useGameLogic = (playSound: (type: SoundType, combo?: number) => void) => {
-  const [grid, setGrid] = useState<GridState>(createInitialGrid);
-  const [score, setScore] = useState(0);
-  const [moves, setMoves] = useState(0);
+  // 本機紀錄還原：完整關閉後重開，自動回到上次的版面、分數、步數與圖鑑／煉金進度。
+  // 紀錄只會被 resetGame（遊戲內的「重置」）清除。
+  const savedRef = useRef<RunicSaveState | null | undefined>(undefined);
+  if (savedRef.current === undefined) {
+    savedRef.current = loadRunicSave();
+  }
+  const saved = savedRef.current;
+
+  const [grid, setGrid] = useState<GridState>(() => saved?.grid ?? createInitialGrid());
+  const [score, setScore] = useState(() => saved?.score ?? 0);
+  const [moves, setMoves] = useState(() => saved?.moves ?? 0);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const [runeStats, setRuneStats] = useState(createInitialStats());
-  const [collection, setCollection] = useState(createInitialStats());
+  const [runeStats, setRuneStats] = useState(() => saved?.runeStats ?? createInitialStats());
+  const [collection, setCollection] = useState(() => saved?.collection ?? createInitialStats());
 
   // 保留拖曳 API；目前 GameBoard 自行管理拖曳狀態。
   const [draggingFrom, setDraggingFrom] = useState<number | null>(null);
@@ -475,6 +484,40 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
     setDraggingFrom(null);
   }, []);
 
+  // ===== 本機紀錄（localStorage）持久化 =====
+  // 棋盤穩定（非動畫處理中）時節流寫入，避免把重力／合成中途的暫態存進紀錄；
+  // 離開頁面或切到背景時立即補寫，確保完整關閉後重開能回到上次狀態。
+  const pendingSaveRef = useRef<RunicSavePayload | null>(null);
+
+  useEffect(() => {
+    if (isProcessing) return;
+    const payload: RunicSavePayload = { grid, score, moves, runeStats, collection };
+    pendingSaveRef.current = payload;
+    const timer = setTimeout(() => {
+      saveRunicSave(payload);
+      if (pendingSaveRef.current === payload) pendingSaveRef.current = null;
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [grid, score, moves, runeStats, collection, isProcessing]);
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (pendingSaveRef.current) {
+        saveRunicSave(pendingSaveRef.current);
+        pendingSaveRef.current = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') flushPendingSave();
+    };
+    if (typeof window !== 'undefined') window.addEventListener('pagehide', flushPendingSave);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      if (typeof window !== 'undefined') window.removeEventListener('pagehide', flushPendingSave);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   const reshuffleBoard = useCallback(() => {
     if (processingRef.current) return;
     processingRef.current = true;
@@ -494,6 +537,9 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
   const resetGame = useCallback(() => {
     if(processingRef.current) return;
     playSound('click');
+    // 「重置」是本機紀錄唯一的清除途徑：清掉儲存檔，回到全新棋局。
+    clearRunicSave();
+    pendingSaveRef.current = null;
     setSwapSignal(null);
     setSwappingPair(null);
     setScore(0);

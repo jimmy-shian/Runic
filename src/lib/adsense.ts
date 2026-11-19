@@ -49,6 +49,9 @@ export function canRenderAdSense(key: AdSlotKey): boolean {
 
 let scriptPromise: Promise<void> | null = null;
 
+/** AdSense loader script 的 src 前綴（用 src 判斷是否已注入，避免自訂 data-* 屬性觸發 AdSense head tag 警告） */
+const ADSENSE_SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+
 /** 單例注入 AdSense script；重複呼叫只會載入一次。 */
 export function loadAdSenseScript(): Promise<void> {
   if (scriptPromise) return scriptPromise;
@@ -57,7 +60,8 @@ export function loadAdSenseScript(): Promise<void> {
       reject(new Error('AdSense requires a browser environment'));
       return;
     }
-    const existing = document.querySelector<HTMLScriptElement>('script[data-adsense-loader]');
+    const existing = Array.from(document.querySelectorAll<HTMLScriptElement>('script[src]'))
+      .find(script => script.src.startsWith(ADSENSE_SCRIPT_SRC));
     if (existing) {
       if (window.adsbygoogle) {
         resolve();
@@ -75,8 +79,7 @@ export function loadAdSenseScript(): Promise<void> {
     const script = document.createElement('script');
     script.async = true;
     script.crossOrigin = 'anonymous';
-    script.dataset.adsenseLoader = 'true';
-    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+    script.src = `${ADSENSE_SCRIPT_SRC}?client=${encodeURIComponent(client)}`;
     script.onload = () => resolve();
     script.onerror = () => reject(new Error('AdSense script failed to load'));
     document.head.appendChild(script);

@@ -267,7 +267,7 @@ const App: React.FC = () => {
         <div className="h-full w-full flex flex-row items-center justify-between gap-3 px-3 py-1 overflow-hidden">
           {/* 左側：Title + 分數 + 步數 */}
           <div className="h-full w-44 sm:w-48 shrink-0 flex flex-col justify-between py-1 z-10 select-none">
-            <EdgeAdBanner position="left" />
+            <EdgeAdBanner position="left" blocked={showSplash} />
             <div className="flex items-center gap-2.5">
               <img
                 src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
@@ -336,7 +336,7 @@ const App: React.FC = () => {
             className="h-full w-40 sm:w-44 shrink-0 flex flex-col justify-center gap-2 py-1 z-10 overflow-y-auto"
             onClickCapture={() => playSound('click')}
           >
-            <EdgeAdBanner position="right" />
+            <EdgeAdBanner position="right" blocked={showSplash} />
             <ActionButtons isMobile={true} />
           </div>
         </div>
@@ -345,7 +345,7 @@ const App: React.FC = () => {
         <div className="w-full h-full max-w-[500px] flex flex-col items-center justify-between overflow-hidden">
           {/* 第一區：頂部資訊（標誌、選單按鈕、緊湊分數與步數） */}
           <div className="w-full shrink-0 flex flex-col gap-2 pt-1 z-30">
-            <EdgeAdBanner position="top" />
+            <EdgeAdBanner position="top" blocked={showSplash} />
 
             {!isFullscreen ? (
               <>
@@ -467,7 +467,7 @@ const App: React.FC = () => {
             <div className="text-center text-[10px] text-slate-500 font-medium">
               連線 3 個相同符文進行合成 · 拖至邊界插槽可銷毀
             </div>
-            <EdgeAdBanner position="bottom" />
+            <EdgeAdBanner position="bottom" expanded={isFullscreen} blocked={showSplash} />
           </div>
         </div>
       )}
