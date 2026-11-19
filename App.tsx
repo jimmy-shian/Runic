@@ -1,7 +1,7 @@
 import { SplashAd } from './components/SplashAd';
 import { StudioAnnouncementOverlay } from './components/StudioAnnouncementOverlay';
 import { EdgeAdBanner } from './components/EdgeAdBanner';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { preloadRuneImages, retryPreloadRuneImages } from './runeAssets';
 import { LV5_BONUS_SCORE } from './constants';
 import { useSound } from './hooks/useSound';
@@ -27,6 +27,15 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { Capacitor } from '@capacitor/core';
+
+const detectMobileDevice = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (Capacitor.isNativePlatform()) return true;
+  } catch {}
+  return window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768;
+};
 
 const App: React.FC = () => {
   const { t } = useTranslation();
@@ -104,46 +113,88 @@ const App: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // 偵測橫向螢幕 (Landscape)
+  // 偵測橫向螢幕 (Landscape) 與行動裝置
   const [isLandscape, setIsLandscape] = useState(() => {
     if (typeof window === 'undefined') return false;
     return window.innerWidth > window.innerHeight;
   });
+  const [isMobileDevice, setIsMobileDevice] = useState(detectMobileDevice);
 
   useEffect(() => {
-    const checkOrientation = () => {
+    const checkViewport = () => {
       setIsLandscape(window.innerWidth > window.innerHeight);
+      setIsMobileDevice(detectMobileDevice());
     };
-    window.addEventListener('resize', checkOrientation);
-    window.addEventListener('orientationchange', checkOrientation);
+    window.addEventListener('resize', checkViewport);
+    window.addEventListener('orientationchange', checkViewport);
     return () => {
-      window.removeEventListener('resize', checkOrientation);
-      window.removeEventListener('orientationchange', checkOrientation);
+      window.removeEventListener('resize', checkViewport);
+      window.removeEventListener('orientationchange', checkViewport);
     };
   }, []);
 
+  // 全螢幕「意圖」狀態：部分嵌入環境（內嵌預覽瀏覽器 / 部分 WebView）會對失敗的請求
+  // 發出空的 fullscreenchange 事件，若直接同步 document.fullscreenElement 會把 UI 打回原狀。
+  // 以意圖為準，讓「全螢幕 / 退出」按鈕在任何環境都有確定的切換行為。
+  const fsIntentRef = useRef(false);
+
   const handleEnterFullscreen = async () => {
+    fsIntentRef.current = true;
     setIsFullscreen(true);
     setIsMenuOpen(false);
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
     try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
+      if (document.fullscreenElement) return;
+      const request =
+        el.requestFullscreen
+          ? el.requestFullscreen()
+          : el.webkitRequestFullscreen
+            ? el.webkitRequestFullscreen()
+            : null;
+      if (!request) {
+        console.warn('[Fullscreen] 此環境不支援 Fullscreen API，改以簡化 HUD 呈現');
+        return;
       }
-    } catch {}
+      // 部分嵌入環境對請求不回應（Promise 懸置）也不報錯，加上逾時診斷。
+      let settled = false;
+      Promise.resolve(request)
+        .then(() => { settled = true; })
+        .catch((error: unknown) => {
+          settled = true;
+          console.warn('[Fullscreen] 無法進入瀏覽器全螢幕，改以簡化 HUD 呈現：', error);
+        });
+      setTimeout(() => {
+        if (!settled) {
+          console.warn('[Fullscreen] 環境未回應全螢幕請求（宿主限制），僅切換簡化 HUD');
+        }
+      }, 1500);
+    } catch (error) {
+      console.warn('[Fullscreen] 無法進入瀏覽器全螢幕，改以簡化 HUD 呈現：', error);
+    }
   };
 
   const handleExitFullscreen = async () => {
+    fsIntentRef.current = false;
     setIsFullscreen(false);
+    const doc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void>;
+      webkitFullscreenElement?: Element | null;
+    };
     try {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
+      if (document.fullscreenElement && doc.exitFullscreen) {
+        await doc.exitFullscreen();
+      } else if (doc.webkitExitFullscreen && doc.webkitFullscreenElement) {
+        await doc.webkitExitFullscreen();
       }
-    } catch {}
+    } catch (error) {
+      console.warn('[Fullscreen] 無法退出瀏覽器全螢幕：', error);
+    }
   };
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      // 以使用者意圖為準：意圖進入全螢幕時，不被失敗請求觸發的空事件打回原狀
+      setIsFullscreen(fsIntentRef.current ? true : !!document.fullscreenElement);
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -212,12 +263,16 @@ const App: React.FC = () => {
       </button>
 
       <button
-        onClick={handleEnterFullscreen}
+        onClick={() => (isFullscreen ? handleExitFullscreen() : handleEnterFullscreen())}
         className="p-2 md:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700 flex items-center justify-center gap-2 active:scale-95"
-        title={t('common.fullscreen')}
+        title={isFullscreen ? t('common.exit') : t('common.fullscreen')}
       >
-        <Maximize2 className="w-4 h-4 md:w-5 md:h-5" />
-        {isMobile && <span className="text-sm font-bold">{t('common.fullscreen')}</span>}
+        {isFullscreen ? (
+          <Minimize2 className="w-4 h-4 md:w-5 md:h-5 text-blue-400" />
+        ) : (
+          <Maximize2 className="w-4 h-4 md:w-5 md:h-5" />
+        )}
+        {isMobile && <span className="text-sm font-bold">{isFullscreen ? t('common.exit') : t('common.fullscreen')}</span>}
       </button>
 
       <button
@@ -345,7 +400,7 @@ const App: React.FC = () => {
         <div className="w-full h-full max-w-[500px] flex flex-col items-center justify-between overflow-hidden">
           {/* 第一區：頂部資訊（標誌、選單按鈕、緊湊分數與步數） */}
           <div className="w-full shrink-0 flex flex-col gap-2 pt-1 z-30">
-            <EdgeAdBanner position="top" blocked={showSplash} />
+            {!(isFullscreen && isMobileDevice) && <EdgeAdBanner position="top" blocked={showSplash} />}
 
             {!isFullscreen ? (
               <>
@@ -439,7 +494,7 @@ const App: React.FC = () => {
           </div>
 
           {/* 第二區：主要遊戲棋盤（合理最大化） */}
-          <div className="w-full flex-1 flex items-center justify-center relative z-10 py-1 min-h-0">
+          <div className={`w-full flex-1 flex justify-center relative z-10 py-1 min-h-0 ${isFullscreen ? 'items-start pt-1' : 'items-center'}`}>
             {assetsReady ? (
               <GameBoard
                 grid={grid}

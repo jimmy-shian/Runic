@@ -94,11 +94,15 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                                 const typeConfig = TYPE_CONFIG[type];
                                 return (
                                     <tr key={type} className="group hover:bg-slate-800/30 transition-colors">
-                                        {/* Sticky Type Label */}
+                                        {/* Sticky Type Label（Lv1 元素：點擊開啟詳細預覽，與 Lv2-Lv5 一致） */}
                                         <td className="p-2.5 md:p-3 whitespace-nowrap sticky left-0 z-10 bg-slate-900 group-hover:bg-slate-800 transition-colors shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)] border-r border-slate-800/60">
                                             <div className="flex items-center justify-center">
-                                                <div className={`p-1.5 md:p-2 rounded-xl ${typeConfig.bg.replace('bg-', 'bg-opacity-20 bg-')} flex items-center justify-center`}>
-                                                    <span className="block w-6 h-6"><RuneImage type={type} level={1} /></span>
+                                                <div
+                                                    onClick={() => setPreviewRune({ type, level: RuneLevel.Drop })}
+                                                    title={t('collection.tapExpand')}
+                                                    className={`p-1.5 md:p-2 rounded-xl cursor-pointer select-none transition-all duration-200 transform hover:scale-105 active:scale-95 ${typeConfig.bg.replace('bg-', 'bg-opacity-20 bg-')} flex items-center justify-center`}
+                                                >
+                                                    <span className="block w-7 h-7 md:w-8 md:h-8"><RuneImage type={type} level={RuneLevel.Drop} /></span>
                                                 </div>
                                             </div>
                                         </td>
@@ -159,7 +163,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                 const pLevel = previewRune.level;
                 const pTypeConfig = TYPE_CONFIG[pType];
                 const count = collection[pType]?.[pLevel] || 0;
-                const isUnlocked = count > 0;
+                // Lv1（元質精粹）是恆常存在於棋盤的基礎元素：一律以實體色顯示，不視為鎖定
+                const isUnlocked = count > 0 || pLevel === RuneLevel.Drop;
                 const typeNameZh = t(`collection.types.${TYPE_KEYS[pType]}`);
                 const levelNameZh = t(`collection.levels.${LEVEL_KEYS[pLevel]}`);
                 const descZh = t(`collection.descs.${LEVEL_KEYS[pLevel]}`);
@@ -171,19 +176,20 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 bg-black/85 z-[60] flex items-center justify-center p-4 backdrop-blur-md"
-                        onClick={() => setPreviewRune(null)}
+                        // 只關閉放大檢視：stopPropagation 避免冒泡到外層圖鑑 overlay 而把整個圖鑑關掉
+                        onClick={(e) => { e.stopPropagation(); setPreviewRune(null); }}
                     >
                         <motion.div
                             initial={{ scale: 0.85, y: 20 }}
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.85, y: 20 }}
                             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                            className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-sm w-full p-6 shadow-2xl relative flex flex-col items-center text-center overflow-hidden"
+                            className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-md w-full p-6 shadow-2xl relative flex flex-col items-center text-center overflow-hidden"
                             onClick={e => e.stopPropagation()}
                         >
                             {/* 頂部光暈背景 */}
-                            <div 
-                                className="absolute -top-24 w-48 h-48 rounded-full blur-3xl opacity-30 pointer-events-none"
+                            <div
+                                className="absolute -top-28 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none"
                                 style={{ backgroundColor: pTypeConfig.solidColor }}
                             />
 
@@ -196,10 +202,10 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                                 <X className="w-5 h-5" />
                             </button>
 
-                            {/* 符文特寫大圖 */}
-                            <div className="relative mt-2 mb-4 w-36 h-36 flex items-center justify-center">
-                                <div 
-                                    className={`w-32 h-32 rounded-3xl flex items-center justify-center p-4 border-2 transition-all ${
+                            {/* 符文特寫大圖（加大：主視覺更醒目） */}
+                            <div className="relative mt-2 mb-4 w-56 h-56 md:w-64 md:h-64 flex items-center justify-center">
+                                <div
+                                    className={`w-48 h-48 md:w-56 md:h-56 rounded-3xl flex items-center justify-center p-3 border-2 transition-all ${
                                         isUnlocked
                                             ? `${pTypeConfig.border} bg-slate-800/80 shadow-[0_0_30px_${pTypeConfig.solidColor}40]`
                                             : 'border-slate-700 bg-slate-800/40 grayscale opacity-40'
@@ -227,7 +233,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                                 </span>
                                 {isUnlocked ? (
                                     <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                                        <Award className="w-3 h-3" /> {t('collection.unlocked', { count })}
+                                        <Award className="w-3 h-3" /> {pLevel === RuneLevel.Drop ? t('collection.basic') : t('collection.unlocked', { count })}
                                     </span>
                                 ) : (
                                     <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700">

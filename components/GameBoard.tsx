@@ -40,8 +40,36 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   swapSignal,
   onSound,
 }) => {
+  const outerBoxRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const [boardSide, setBoardSide] = useState(0);
   const [cellSize, setCellSize] = useState({ width: 64, height: 64 });
+
+  useLayoutEffect(() => {
+    const outer = outerBoxRef.current;
+    const parent = outer?.parentElement;
+    if (!parent) return;
+
+    const updateSize = () => {
+      const style = getComputedStyle(parent);
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const availW = Math.max(0, parent.clientWidth - padX);
+      const availH = Math.max(0, parent.clientHeight - padY);
+      const cap = isLandscape ? Infinity : (isFullscreen ? 500 : 480);
+      const side = Math.floor(Math.min(availW, availH, cap));
+      setBoardSide((prev) => (prev !== side ? side : prev));
+    };
+
+    updateSize();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null;
+    observer?.observe(parent);
+    window.addEventListener('resize', updateSize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, [isLandscape, isFullscreen]);
 
   useEffect(() => {
     const board = boardRef.current;
@@ -230,6 +258,20 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   const previewTargetRune = overId !== null ? grid[Number(overId)]?.rune ?? null : null;
   const hasPreview = !!activeRune && !!previewTargetRune;
+  const outerBoxStyle: React.CSSProperties = boardSide > 0
+    ? {
+        width: `${boardSide}px`,
+        height: `${boardSide}px`,
+        aspectRatio: '1 / 1',
+        flexShrink: 0,
+      }
+    : {
+        width: '100%',
+        maxWidth: isLandscape ? '100%' : (isFullscreen ? '500px' : '480px'),
+        maxHeight: '100%',
+        aspectRatio: '1 / 1',
+        flexShrink: 0,
+      };
 
   return (
     <DndContext 
@@ -241,19 +283,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       onDragCancel={resetDrag}
     >
       <div 
-        className="relative flex items-center justify-center w-full h-full" 
-        style={{
-          width: isLandscape
-            ? 'min(100%, calc(100dvh - 20px))'
-            : (isFullscreen
-                ? 'min(calc(100vw - 8px), calc(100dvh - 100px), 580px)'
-                : 'min(calc(100vw - 16px), calc(100dvh - 180px), 480px)'),
-          height: isLandscape ? 'min(100%, calc(100dvh - 20px))' : undefined,
-          maxWidth: '100%',
-          maxHeight: isLandscape ? 'calc(100dvh - 20px)' : undefined,
-          aspectRatio: '1 / 1',
-          flexShrink: 0,
-        }}
+        ref={outerBoxRef}
+        className="relative flex items-center justify-center" 
+        style={outerBoxStyle}
       >
         <div 
           ref={boardRef}
