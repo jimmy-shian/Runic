@@ -10,20 +10,37 @@ const fragmentDirections = Array.from({ length: 8 }, (_, index) => ({
   y: Math.sin((index * Math.PI) / 4) * 38,
 }));
 
-export const getRuneVisualSize = (level: RuneLevel) => {
+export const getRuneVisualSize = (level: RuneLevel, isFullscreen = false) => {
+  if (isFullscreen) {
+    // 全螢幕模式下補償 PNG 透明留白（Lv1-2 實體占比約 62-79%、Lv3-5 約 88%），放大格內圖示視覺占比且不溢出相鄰格
+    switch (level) {
+      case RuneLevel.Drop: // Lv1: 基礎元素
+        return { width: '104%', height: '104%' };
+      case RuneLevel.Gem: // Lv2: 成長結晶
+        return { width: '106%', height: '106%' };
+      case RuneLevel.Crystal: // Lv3: 魔法典籍
+        return { width: '106%', height: '106%' };
+      case RuneLevel.Tome: // Lv4: 元素神劍
+        return { width: '108%', height: '108%' };
+      case RuneLevel.Blade: // Lv5: 終極神龍形態
+        return { width: '110%', height: '110%' };
+      default:
+        return { width: '104%', height: '104%' };
+    }
+  }
   switch (level) {
-    case RuneLevel.Drop: // Lv1: 基礎元素
-      return { width: '84%', height: '84%' };
-    case RuneLevel.Gem: // Lv2: 成長結晶
-      return { width: '92%', height: '92%' };
-    case RuneLevel.Crystal: // Lv3: 魔法典籍
-      return { width: '94%', height: '94%' };
-    case RuneLevel.Tome: // Lv4: 元素神劍
+    case RuneLevel.Drop:
       return { width: '98%', height: '98%' };
-    case RuneLevel.Blade: // Lv5: 終極神龍形態
+    case RuneLevel.Gem:
       return { width: '100%', height: '100%' };
+    case RuneLevel.Crystal:
+      return { width: '101%', height: '101%' };
+    case RuneLevel.Tome:
+      return { width: '103%', height: '103%' };
+    case RuneLevel.Blade:
+      return { width: '105%', height: '105%' };
     default:
-      return { width: '88%', height: '88%' };
+      return { width: '98%', height: '98%' };
   }
 };
 
@@ -98,6 +115,7 @@ interface RunePieceProps {
   cellId: number;
   isPointerDown?: boolean;
   cellHeight?: number;
+  isFullscreen?: boolean;
 }
 
 export const RunePiece: React.FC<RunePieceProps> = ({
@@ -111,6 +129,7 @@ export const RunePiece: React.FC<RunePieceProps> = ({
   isSwapPreview,
   cellId,
   cellHeight = 64,
+  isFullscreen = false,
 }) => {
   const element = useRef<HTMLDivElement>(null);
   const previous = useRef<Rune | null>(null);
@@ -158,10 +177,10 @@ export const RunePiece: React.FC<RunePieceProps> = ({
       exit={{ opacity: 0, scale: 0.85 }}
       className="absolute -top-9 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-[101]"
     >
-      <div className="bg-slate-900/95 text-emerald-300 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md border border-emerald-500/50 shadow-lg whitespace-nowrap">
+      <div className="bg-[#1e2022]/95 text-[#F4F2EC] text-[11px] font-gameNum font-bold px-2 py-0.5 rounded-[4px] border border-[#414345] shadow-lg whitespace-nowrap">
         Lv.{rune.level}
       </div>
-      <div className="w-2 h-2 bg-slate-900/95 border-b border-r border-emerald-500/50 rotate-45 -mt-1" />
+      <div className="w-2 h-2 bg-[#1e2022]/95 border-b border-r border-[#414345] rotate-45 -mt-1" />
     </motion.div>
   ) : null;
 
@@ -221,8 +240,8 @@ export const RunePiece: React.FC<RunePieceProps> = ({
 
   const renderShape = () => (
     <div
-      style={getRuneVisualSize(rune.level)}
-      className={`relative flex items-center justify-center w-full h-full ${
+      style={getRuneVisualSize(rune.level, isFullscreen)}
+      className={`relative flex items-center justify-center shrink-0 ${
         shouldHighlight ? 'scale-105 drop-shadow-[0_0_12px_rgba(255,255,255,0.7)]' : ''
       }`}
     >

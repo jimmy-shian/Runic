@@ -64,18 +64,18 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
   const percent = Math.round((loadedCount / totalCount) * 100);
 
   return (
-    <div className="w-full flex flex-col items-center justify-between py-6 px-4 select-none min-h-[380px] text-slate-100">
+    <div className="w-full flex flex-col items-center justify-between py-6 px-4 select-none min-h-[380px] text-[#F4F2EC]">
       {/* 頂部：品牌與當前元素凝聚 */}
       <div className="flex flex-col items-center gap-1">
-        <h2 className="text-xl md:text-2xl font-black tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-emerald-300 to-amber-300">
+        <h2 className="text-xl md:text-2xl font-gameTitle font-extrabold tracking-widest text-[#F4F2EC]">
           RUNIC SYNTHESIS
         </h2>
         <div className="flex items-center gap-2 mt-1">
           <span
-            className="w-2.5 h-2.5 rounded-full animate-pulse"
+            className="w-2 h-2 rounded-full animate-pulse"
             style={{ backgroundColor: typeConfig.solidColor }}
           />
-          <span className="text-xs font-medium text-slate-300 tracking-widest uppercase">
+          <span className="text-xs font-medium text-[#BBBDBA] tracking-widest">
             正在凝聚{elementName}
           </span>
         </div>
@@ -87,7 +87,7 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
         <motion.div
           animate={{
             scale: isUltimate ? [1, 1.25, 1.1] : [0.9, 1.1, 0.95],
-            opacity: isUltimate ? [0.6, 0.9, 0.7] : [0.35, 0.6, 0.4],
+            opacity: isUltimate ? [0.35, 0.55, 0.4] : [0.2, 0.35, 0.25],
           }}
           transition={{ duration: isUltimate ? 1.2 : 1.8, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute inset-0 rounded-full blur-2xl pointer-events-none"
@@ -97,10 +97,10 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
         {/* 終極形態環形擴散波（Lv5） */}
         {isUltimate && (
           <motion.div
-            initial={{ scale: 0.6, opacity: 0.9 }}
+            initial={{ scale: 0.6, opacity: 0.8 }}
             animate={{ scale: 1.6, opacity: 0 }}
             transition={{ duration: 1.1, repeat: Infinity, ease: 'easeOut' }}
-            className="absolute inset-0 rounded-full pointer-events-none border-2"
+            className="absolute inset-0 rounded-full pointer-events-none border"
             style={{ borderColor: typeConfig.solidColor }}
           />
         )}
@@ -111,7 +111,7 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
             key={`${currentType}-${currentLevel}`}
             initial={{ opacity: 0, scale: 0.75, rotate: -6 }}
             animate={{ opacity: 1, scale: isUltimate ? 1.08 : 0.96, rotate: 0 }}
-            exit={{ opacity: 0, scale: 1.15, filter: 'brightness(2)' }}
+            exit={{ opacity: 0, scale: 1.15, filter: 'brightness(1.8)' }}
             transition={{ type: 'spring', stiffness: 320, damping: 22 }}
             className="relative w-44 h-44 flex items-center justify-center z-10"
           >
@@ -121,22 +121,22 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
               draggable={false}
               className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_8px_20px_rgba(0,0,0,0.8)]"
               style={{
-                filter: `drop-shadow(0 0 ${isUltimate ? '20px' : '12px'} ${typeConfig.solidColor})`,
+                filter: `drop-shadow(0 0 ${isUltimate ? '18px' : '10px'} ${typeConfig.solidColor})`,
               }}
             />
           </motion.div>
         </AnimatePresence>
 
         {/* 底部浮動階級標籤 */}
-        <div className="absolute -bottom-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-lg backdrop-blur-md z-20">
+        <div className="absolute -bottom-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1e2022]/95 border border-[#343638] shadow-lg backdrop-blur-md z-20">
           <span
-            className="font-mono text-xs font-bold"
+            className="font-gameNum text-xs font-bold"
             style={{ color: typeConfig.solidColor }}
           >
             Lv.{currentLevel}
           </span>
-          <span className="w-1 h-1 rounded-full bg-slate-600" />
-          <span className="text-[11px] text-slate-300 font-medium">
+          <span className="w-1 h-1 rounded-full bg-[#626667]" />
+          <span className="text-[11px] text-[#BBBDBA] font-medium">
             {levelTitle}
           </span>
         </div>
@@ -144,15 +144,15 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
 
       {/* 底部：真實載入進度與狀態 */}
       <div className="w-full max-w-xs flex flex-col items-center gap-2">
-        <div className="w-full flex justify-between items-center text-xs text-slate-400 font-mono">
+        <div className="w-full flex justify-between items-center text-xs text-[#898D8D] font-gameNum">
           <span>{t('loader.progress')}</span>
-          <span className="text-emerald-400 font-bold">{loadedCount} / {totalCount} ({percent}%)</span>
+          <span className="text-[#F4F2EC] font-bold">{loadedCount} / {totalCount} ({percent}%)</span>
         </div>
 
         {/* 進度條 */}
-        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden p-0.5 border border-slate-700/60">
+        <div className="w-full h-1.5 rounded-full bg-[#292B2D] overflow-hidden">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-blue-500 via-emerald-400 to-amber-400"
+            className="h-full rounded-full bg-[#F4F2EC]"
             animate={{ width: `${percent}%` }}
             transition={{ duration: 0.3 }}
           />
@@ -160,11 +160,11 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
 
         {/* 失敗重試提示 */}
         {failedCount > 0 && (
-          <div className="flex items-center gap-2 mt-1 text-xs text-amber-400 bg-amber-950/40 border border-amber-800/60 rounded-xl px-3 py-1.5">
+          <div className="flex items-center gap-2 mt-1 text-xs text-[#F4F2EC] bg-[#1e2022] border border-[#414345] rounded-md px-3 py-1.5">
             <span>{failedCount} 個素材載入受阻</span>
             <button
               onClick={onRetry}
-              className="flex items-center gap-1 underline font-bold hover:text-amber-300 active:scale-95"
+              className="flex items-center gap-1 underline font-bold hover:text-white active:scale-95"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               重試
