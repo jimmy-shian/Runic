@@ -5,17 +5,42 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve stack trace metadata for Play Console deobfuscation with mapping.txt
+-keepattributes SourceFile,LineNumberTable
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor core & reflection-discovered plugins
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep @com.getcapacitor.annotation.NativePlugin class * { *; }
+-keep class * extends com.getcapacitor.Plugin {
+    public <init>();
+    @com.getcapacitor.PluginMethod <methods>;
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+}
+-keep class * extends com.getcapacitor.BridgeActivity { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# App entry points and custom Capacitor plugins
+-keep class io.github.yesolve.runic.MainActivity { *; }
+-keep class io.github.yesolve.runic.StartupAdPlugin { *; }
+
+# WebView @JavascriptInterface bridge methods
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Cordova compatibility layer bundled by Capacitor
+-keep class org.apache.cordova.** { *; }
+-dontwarn org.apache.cordova.**
+
+# Google Mobile Ads SDK (AdMob)
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.** { *; }
+-keep public class * extends android.content.ContentProvider { <init>(); }
+
+# AndroidX Room / WorkManager / Startup (R8 fullMode reflection keep rules for AdMob & WorkManager)
+-keep class * extends androidx.room.RoomDatabase { <init>(); *; }
+-keep class androidx.room.** { *; }
+-keep class androidx.work.** { *; }
+-keep class * implements androidx.startup.Initializer { <init>(); *; }
