@@ -1,9 +1,15 @@
 import adResetConfig from '../ad-reset-config.json';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { showNativeAdInSlot, hideNativeAdInSlot, syncNativeAdInSlot } from '../src/lib/startup-ad';
 import { AdSenseSlot } from './AdSenseSlot';
 import { RuneMarqueeShowcase } from './RuneMarqueeShowcase';
+import { useNativeAdSlot } from '../hooks/useNativeAdSlot';
+import { TYPE_CONFIG } from '../constants';
+import {
+  createSessionShowcaseSteps,
+  getElementBackdropUrl,
+  ShowcaseStep,
+} from '../src/game/showcaseShuffle';
 
 interface SplashAdProps {
   onFinish: () => void;
@@ -16,15 +22,12 @@ interface SplashAdProps {
 
 /** 統一倒數長度（秒） */
 const AD_DURATION = 5;
-/** 後門略過：5 秒內累計 5 次點擊 */
-const BACKDOOR_WINDOW = 5000;
-const BACKDOOR_CLICKS = 5;
 /** 符合 Google AdMob Native Advanced 標準比例之廣告預留高度（與 NvidiaPatch 一致） */
 const SPLASH_AD_MIN_HEIGHT = 240;
 
 /**
  * Runic 開場載入與廣告整合系統（R-01, R-04, R-05, R-AD01）：
- * - 中央主視覺為「極簡五階元素交錯」：固定單排 Lv.1～Lv.5，隨 5 秒倒數每秒點亮一階
+ * - 中央主視覺為「極簡五階元素交錯」：每次開場隨機分配 5 種不重複元素給 Lv.1～Lv.5，每秒點亮一階並同步切換對應元素底圖
  * - 上下方導覽列（系統狀態列 / 手勢列）以 safe-area 明確預留，中央內容不再吃掉其空間
  * - 分離廣告生命週期與資源載入生命週期
  * - 廣告倒數結束且資源就緒後直接進入遊戲
@@ -37,63 +40,38 @@ export const SplashAd: React.FC<SplashAdProps> = ({
   onRetryAssets,
 }) => {
   const { t } = useTranslation();
-  if (
-    typeof window !== 'undefined' &&
-    adResetConfig.token &&
-    localStorage.getItem('yesolve_ad_bypass_reset_token') !== adResetConfig.token
-  ) {
-    localStorage.setItem('yesolve_ad_bypass', 'false');
-    localStorage.setItem('yesolve_ad_bypass_reset_token', adResetConfig.token);
-  }
-  const isBypassed =
-    typeof window !== 'undefined' && localStorage.getItem('yesolve_ad_bypass') === 'true';
 
   const [countdown, setCountdown] = useState(AD_DURATION);
   const [adFinished, setAdFinished] = useState(false);
   const [slotHeight, setSlotHeight] = useState(SPLASH_AD_MIN_HEIGHT);
-  const [adSettled, setAdSettled] = useState(false);
-  const clickTimestampsRef = useRef<number[]>([]);
-  const adSlotRef = useRef<HTMLDivElement | null>(null);
+  const [showcaseSteps] = useState<ShowcaseStep[]>(() => createSessionShowcaseSteps());
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  // 原生廣告掛載：等待初次排版完成後請求並依實測高度對齊
+  const { adSlotRef, isBypassed, adSettled, handleBackdoorClick } = useNativeAdSlot({
+    adUnitKey: 'splash',
+    compact: false,
+    resetConfig: adResetConfig,
+    mountFrames: 1,
+    settleTimeoutMs: 3000,
+    onLoaded: (height) => {
+      if (height) {
+        setSlotHeight(Math.max(SPLASH_AD_MIN_HEIGHT, height));
+      }
+    },
+    onBypassTrigger: () => {
+      setAdFinished(true);
+      onFinish();
+    },
+  });
+
+  // 每秒依序點亮下一階並同步切換背景元素底圖
   useEffect(() => {
     if (isBypassed) return;
-    let alive = true;
-    const mountedSlot = adSlotRef.current;
-    const waitTimer = setTimeout(() => {
-      if (alive) setAdSettled(true);
-    }, 3000);
-    const raf = requestAnimationFrame(() => {
-      const slot = adSlotRef.current;
-      if (!alive || !slot) {
-        if (alive) setAdSettled(true);
-        return;
-      }
-      showNativeAdInSlot(slot, 'splash').then((result) => {
-        if (!alive) return;
-        setAdSettled(true);
-        if (result?.loaded && result?.height) {
-          setSlotHeight(Math.max(SPLASH_AD_MIN_HEIGHT, result.height));
-          requestAnimationFrame(() => {
-            if (alive && adSlotRef.current) {
-              syncNativeAdInSlot(adSlotRef.current);
-            }
-          });
-        }
-      });
-    });
-    const onResize = () => {
-      if (adSlotRef.current) syncNativeAdInSlot(adSlotRef.current);
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      alive = false;
-      clearTimeout(waitTimer);
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
-      hideNativeAdInSlot(mountedSlot ?? adSlotRef.current);
-    };
-  }, [isBypassed]);
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % showcaseSteps.length);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isBypassed, showcaseSteps.length]);
 
   // 倒數計時（等待廣告就緒或最多 3 秒後開始）
   useEffect(() => {
@@ -127,26 +105,12 @@ export const SplashAd: React.FC<SplashAdProps> = ({
 
   if (isBypassed) return null;
 
-  // 後門略過：5 秒內累計 5 次點擊
-  const handleBackdoorClick = () => {
-    const now = Date.now();
-    clickTimestampsRef.current = clickTimestampsRef.current.filter(
-      (t) => now - t <= BACKDOOR_WINDOW
-    );
-    clickTimestampsRef.current.push(now);
-
-    if (clickTimestampsRef.current.length >= BACKDOOR_CLICKS) {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('yesolve_ad_bypass', 'true');
-      }
-      setAdFinished(true);
-      onFinish();
-    }
-  };
+  const activeStep = showcaseSteps[activeIndex] ?? showcaseSteps[0];
+  const activeColor = TYPE_CONFIG[activeStep.type].solidColor;
 
   return (
     <div
-      className="fixed inset-0 z-[999999] pointer-events-auto flex flex-col items-center bg-[#040816] px-2 sm:px-4 select-none overflow-y-auto"
+      className="fixed inset-0 z-[999999] pointer-events-auto flex flex-col items-center bg-[#151617] px-2 sm:px-4 select-none overflow-y-auto overflow-x-hidden no-scrollbar text-[#F4F2EC]"
       style={{
         // 上下方導覽列區預留：以系統 safe-area 為底再加基本內距，中央內容不得吃掉此區
         paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)',
@@ -154,37 +118,67 @@ export const SplashAd: React.FC<SplashAdProps> = ({
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      {/* 開場背景圖：依目前點亮的元素平滑切換對應底圖，保持低干擾與高對比 */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 flex items-center justify-center">
+        {showcaseSteps.map((step, idx) => {
+          const isCurrent = idx === activeIndex;
+          return (
+            <img
+              key={step.type}
+              src={getElementBackdropUrl(step.type)}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="absolute w-full h-full max-w-[460px] object-contain filter blur-[1px] transition-all duration-500 ease-out"
+              style={{
+                opacity: isCurrent ? 0.2 : 0,
+                transform: isCurrent ? 'scale(1.06)' : 'scale(0.98)',
+              }}
+            />
+          );
+        })}
+        <div
+          className="absolute inset-0 transition-opacity duration-500"
+          style={{
+            background: `radial-gradient(circle at 50% 34%, ${activeColor}1c 0%, rgba(21, 22, 23, 0) 62%)`,
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#151617]/85 via-[#151617]/40 to-[#151617]/95" />
+      </div>
+
       {/* 頂部倒數欄（shrink-0：永不被壓縮） */}
-      <div className="w-full max-w-[440px] shrink-0 flex items-center justify-end pt-1 pb-2">
+      <div className="w-full max-w-[440px] shrink-0 flex items-center justify-end pt-1 pb-2 relative z-10">
         <div
           onClick={handleBackdoorClick}
-          className="cursor-default flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-mono"
+          className="cursor-default flex items-center gap-2 px-3 py-1 rounded-full bg-[#1e2022]/90 border border-[#343638] text-xs font-gameNum tracking-wider shadow"
         >
-          <span className="text-slate-400 text-[10px]">{t('splash.countdown')}</span>
-          <span className="text-amber-400 font-bold">{countdown}s</span>
+          <span className="text-[#898D8D] text-[10px]">{t('splash.countdown')}</span>
+          <span className="text-[#F4F2EC] font-bold">{countdown}s</span>
         </div>
       </div>
 
-      {/* 中央主視覺：單排 Lv.1～Lv.5 進化展示（min-h-0 讓中央自適應，不擠壓上下導覽列） */}
-      <div className="w-full max-w-[440px] flex-1 min-h-0 flex items-center justify-center py-1">
+      {/* 中央主視覺：單排 Lv.1～Lv.5 隨機元素進化展示（min-h-0 讓中央自適應，不擠壓上下導覽列） */}
+      <div className="w-full max-w-[440px] flex-1 min-h-0 flex items-center justify-center py-1 relative z-10">
         <RuneMarqueeShowcase
           loadedCount={loadedCount}
           totalCount={totalCount}
           failedCount={failedCount}
           onRetry={onRetryAssets}
+          steps={showcaseSteps}
+          activeIndex={activeIndex}
         />
       </div>
 
-      {/* 底部：贊助廣告卡片（乾淨單層邊框，無重複標籤與大黑框；shrink-0：永不被壓縮） */}
-      <div className="w-full max-w-[440px] shrink-0 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl overflow-hidden mb-2">
+      {/* 底部：贊助廣告卡片（統一新版深黑極簡風格；shrink-0：永不被壓縮） */}
+      <div className="w-full max-w-[440px] shrink-0 rounded-xl bg-[#1a1c1e] border border-[#343638] shadow-xl overflow-hidden mb-2 relative z-10">
         <div
           onClick={handleBackdoorClick}
-          className="flex items-center justify-between px-3.5 py-2 border-b border-slate-800/80 bg-slate-800/30 text-xs cursor-default"
+          className="flex items-center justify-between px-3.5 py-2 border-b border-[#292B2D] bg-[#151617]/80 text-xs cursor-default"
         >
-          <span className="font-bold text-slate-300 tracking-wide">
+          <span className="font-medium text-[#BBBDBA] tracking-wide">
             贊助內容
           </span>
-          <span className="text-[10px] text-slate-500 font-mono tracking-wider">
+          <span className="text-[10px] text-[#626667] font-gameNum tracking-wider">
             SPONSORED
           </span>
         </div>
@@ -192,7 +186,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
         <div className="p-1.5 sm:p-2.5">
           <div
             ref={adSlotRef}
-            className="w-full rounded-xl bg-slate-950/60"
+            className="w-full rounded-lg bg-[#121314]"
             style={{ minHeight: `${slotHeight}px` }}
           >
             <AdSenseSlot slotKey="splash" fixed fixedHeight={slotHeight} />
@@ -200,7 +194,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
         </div>
       </div>
 
-      <div className="shrink-0 font-mono text-[10px] tracking-[0.2em] text-slate-600 pb-1">
+      <div className="shrink-0 font-gameNum text-[10px] tracking-[0.25em] text-[#626667] pb-1 relative z-10">
         YESOLVE STUDIO
       </div>
     </div>

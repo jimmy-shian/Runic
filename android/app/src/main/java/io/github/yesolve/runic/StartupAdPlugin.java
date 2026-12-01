@@ -1,22 +1,13 @@
 package io.github.yesolve.runic;
 
 import android.app.Activity;
-import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.annotation.NonNull;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -29,9 +20,7 @@ import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.LoadAdError;
-import com.google.android.gms.ads.MediaContent;
 import com.google.android.gms.ads.MobileAds;
-import com.google.android.gms.ads.nativead.MediaView;
 import com.google.android.gms.ads.nativead.NativeAd;
 import com.google.android.gms.ads.nativead.NativeAdView;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -56,9 +45,6 @@ public class StartupAdPlugin extends Plugin {
     private static final float MIN_COMPACT_NATIVE_HEIGHT_DP = 128f;
     /** 開場大卡片（垂直 NativeAdView）的最小槽高（dp）。 */
     private static final float SPLASH_MIN_HEIGHT_DP = 220f;
-    /** 以 tag 標記需註冊成 NativeAdView asset 的子 view（advertiser / 星等），finalize 時統一登錄。 */
-    private static final String TAG_ADVERTISER = "asset_advertiser";
-    private static final String TAG_STARS = "asset_stars";
 
     private FrameLayout overlayRoot;
     private View nativeAdView;
@@ -112,7 +98,14 @@ public class StartupAdPlugin extends Plugin {
         handler.postDelayed(timeout, LOAD_TIMEOUT_MS);
 
         activity.runOnUiThread(() -> MobileAds.initialize(activity, status -> {
-            if (settled.get() || generation != loadGeneration.get() || activity.isFinishing()) return;
+            if (generation != loadGeneration.get() || activity.isFinishing()) {
+                if (settled.compareAndSet(false, true)) {
+                    handler.removeCallbacks(timeout);
+                    resolveLoaded(call, false);
+                }
+                return;
+            }
+            if (settled.get()) return;
 
             if (bannerOnly) {
                 Log.i(TAG, "compact slot heightDp=" + h + " < " + MIN_COMPACT_NATIVE_HEIGHT_DP + ", loading Banner AdView directly");
@@ -123,13 +116,18 @@ public class StartupAdPlugin extends Plugin {
 
             AdLoader loader = new AdLoader.Builder(activity, adUnitId)
                 .forNativeAd(ad -> {
-                    if (!settled.compareAndSet(false, true)) { ad.destroy(); return; }
-                    handler.removeCallbacks(timeout);
-                    if (generation != loadGeneration.get()) { ad.destroy(); resolveLoaded(call, false); return; }
-                    if (activity.isFinishing()) { ad.destroy(); resolveLoaded(call, false); return; }
+                    if (settled.get()) { ad.destroy(); return; }
+                    if (generation != loadGeneration.get() || activity.isFinishing()) {
+                        ad.destroy();
+                        if (settled.compareAndSet(false, true)) {
+                            handler.removeCallbacks(timeout);
+                            resolveLoaded(call, false);
+                        }
+                        return;
+                    }
                     // 開場維持 NvidiaPatch 對齊的垂直卡片（寬度至少 240dp）；橫幅用槽實際寬度（已確認 >= 240dp）。
                     float widthDp = compact ? (float) w : (float) Math.max(MIN_NATIVE_WIDTH_DP, w);
-                    NativeAdView adView = buildNativeAdView(activity, ad, widthDp, compact);
+                    NativeAdView adView = NativeAdCardFactory.buildNativeAdView(activity, ad, widthDp, compact);
                     float density = activity.getResources().getDisplayMetrics().density;
                     adView.measure(
                         View.MeasureSpec.makeMeasureSpec(Math.round(widthDp * density), View.MeasureSpec.EXACTLY),
@@ -138,12 +136,22 @@ public class StartupAdPlugin extends Plugin {
                     Log.i(TAG, "NativeAd loaded: unit=" + adUnitId + " compact=" + compact
                         + " widthDp=" + widthDp + " heightDp=" + heightDp + " slotHeightDp=" + h
                         + " headline=" + ad.getHeadline());
-                    if (compact && h > 0 && heightDp > Math.round(h) + 2) {
-                        Log.w(TAG, "native card heightDp=" + heightDp + " exceeds slot heightDp=" + h + ", skip to avoid overflow");
+                    if (compact && h > 0 && heightDp > Math.round(h) + 4) {
                         ad.destroy();
-                        resolveLoaded(call, false);
+                        if (bannerFits) {
+                            Log.w(TAG, "native card heightDp=" + heightDp + " exceeds slot heightDp=" + h
+                                + ", falling back to Banner AdView");
+                            loadBannerAdView(activity, call, adUnitId, (float) x, (float) y, (float) w, (float) h,
+                                generation, settled, handler, timeout);
+                        } else if (settled.compareAndSet(false, true)) {
+                            Log.w(TAG, "native card heightDp=" + heightDp + " exceeds slot heightDp=" + h + ", skip to avoid overflow");
+                            handler.removeCallbacks(timeout);
+                            resolveLoaded(call, false);
+                        }
                         return;
                     }
+                    if (!settled.compareAndSet(false, true)) { ad.destroy(); return; }
+                    handler.removeCallbacks(timeout);
                     boolean placed = attachOverlay(activity, ad, adView, (float) x, (float) y, widthDp);
                     resolveLoaded(call, placed, placed ? heightDp : 0);
                 })
@@ -271,6 +279,21 @@ public class StartupAdPlugin extends Plugin {
         });
     }
 
+    /** 切換 Android 系統狀態列與導覽列顯隱（橫向／直向全螢幕沉浸模式）。 */
+    @PluginMethod
+    public void setFullscreen(PluginCall call) {
+        final boolean enabled = call.getBoolean("enabled", false);
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            SystemUiHelper.setFullscreen(activity, enabled);
+            call.resolve();
+        });
+    }
+
     /** 舊 API：保留相容（開場已改為原生進階合一，此方法不再被呼叫）。 */
     @PluginMethod
     public void showAppOpen(PluginCall call) {
@@ -356,285 +379,6 @@ public class StartupAdPlugin extends Plugin {
             if (parent != null) parent.removeView(overlayRoot);
             overlayRoot = null;
         }
-    }
-
-    /**
-     * 程式化建立 NativeAdView 卡片（深色面板，貼合 6 個 App 的深色調性）。
-     * 必須先註冊 asset views 再 setNativeAd，Google 才會記錄曝光與點擊。
-     * 依 compact 分流：橫幅（compact）用水平雙欄卡片（左 120×120dp MediaView，約 136dp 高）；
-     * 開場（非 compact）用垂直大卡片（MediaView 140~220dp）。AdMob Native Advanced 要求 MediaView >= 120×120dp。
-     */
-    private NativeAdView buildNativeAdView(Activity activity, NativeAd ad, float widthDp, boolean compact) {
-        if (compact) {
-            return buildExpandedBannerAdView(activity, ad, widthDp);
-        }
-        return buildFullCardAdView(activity, ad, widthDp);
-    }
-
-    private LinearLayout createCardContainer(Activity activity, float density, int orientation, int padDp, int cornerDp) {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(orientation);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#111827"));
-        bg.setCornerRadius(dp(density, cornerDp));
-        card.setBackground(bg);
-        int pad = dp(density, padDp);
-        card.setPadding(pad, pad, pad, pad);
-        return card;
-    }
-
-    private TextView createAdBadge(Activity activity, float density) {
-        TextView badge = new TextView(activity);
-        badge.setText("廣告");
-        badge.setTextColor(Color.WHITE);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.parseColor("#374151"));
-        badgeBg.setCornerRadius(dp(density, 4));
-        badge.setBackground(badgeBg);
-        badge.setPadding(dp(density, 6), dp(density, 2), dp(density, 6), dp(density, 2));
-        badge.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return badge;
-    }
-
-    private LinearLayout createBadgeRow(Activity activity, NativeAd ad, float density) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        row.addView(createAdBadge(activity, density));
-
-        if (!TextUtils.isEmpty(ad.getAdvertiser())) {
-            TextView advertiser = new TextView(activity);
-            advertiser.setText(ad.getAdvertiser());
-            advertiser.setTextColor(Color.parseColor("#9CA3AF"));
-            advertiser.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-            advertiser.setMaxLines(1);
-            advertiser.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams advLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            advLp.leftMargin = dp(density, 8);
-            advertiser.setLayoutParams(advLp);
-            advertiser.setTag(TAG_ADVERTISER);
-            row.addView(advertiser);
-        }
-        return row;
-    }
-
-    private Button createCtaButton(Activity activity, NativeAd ad, float density, int heightDp, int textSizeDp, int cornerDp, boolean fullWidth, int topMarginDp) {
-        Button cta = new Button(activity);
-        cta.setText(TextUtils.isEmpty(ad.getCallToAction()) ? "瞭解更多" : ad.getCallToAction());
-        cta.setTextColor(Color.WHITE);
-        cta.setAllCaps(false);
-        cta.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
-        cta.setTypeface(Typeface.DEFAULT_BOLD);
-        cta.setStateListAnimator(null);
-        cta.setMinWidth(0);
-        cta.setMinimumWidth(0);
-        cta.setMinHeight(0);
-        cta.setMinimumHeight(0);
-        if (!fullWidth) {
-            cta.setPadding(dp(density, 10), 0, dp(density, 10), 0);
-        }
-        GradientDrawable ctaBg = new GradientDrawable();
-        ctaBg.setColor(Color.parseColor("#2563EB"));
-        ctaBg.setCornerRadius(dp(density, cornerDp));
-        cta.setBackground(ctaBg);
-        LinearLayout.LayoutParams ctaLp = new LinearLayout.LayoutParams(
-            fullWidth ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT,
-            dp(density, heightDp));
-        if (topMarginDp > 0) ctaLp.topMargin = dp(density, topMarginDp);
-        cta.setLayoutParams(ctaLp);
-        return cta;
-    }
-
-    private NativeAdView finalizeNativeAdView(
-        Activity activity,
-        View card,
-        int cardWidthPx,
-        int cardHeightPx,
-        MediaView mediaView,
-        TextView headlineView,
-        TextView bodyView,
-        Button cta,
-        NativeAd ad
-    ) {
-        NativeAdView adView = new NativeAdView(activity);
-        // 卡片鋪滿 NativeAdView（寬度 MATCH_PARENT）：所有 asset 邊界都必須落在 NativeAdView 內，否則 AdMob 驗證器會報錯
-        card.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cardHeightPx));
-        adView.addView(card);
-
-        // 註冊資產 views（曝光/點擊歸因必需），順序：先註冊後 setNativeAd
-        if (mediaView != null) adView.setMediaView(mediaView);
-        if (headlineView != null) adView.setHeadlineView(headlineView);
-        if (bodyView != null) adView.setBodyView(bodyView);
-        View advertiserView = card.findViewWithTag(TAG_ADVERTISER);
-        if (advertiserView != null) adView.setAdvertiserView(advertiserView);
-        View starsView = card.findViewWithTag(TAG_STARS);
-        if (starsView != null) adView.setStarRatingView(starsView);
-        adView.setCallToActionView(cta);
-        adView.setNativeAd(ad);
-        return adView;
-    }
-
-    /** 橫幅用水平雙欄卡片：左側 120×120dp MediaView + 右側文字與 CTA（約 136dp 高）。 */
-    private NativeAdView buildExpandedBannerAdView(Activity activity, NativeAd ad, float widthDp) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        LinearLayout card = createCardContainer(activity, density, LinearLayout.HORIZONTAL, 8, 12);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-
-        MediaView mediaView = null;
-        if (ad.getMediaContent() != null) {
-            mediaView = new MediaView(activity);
-            int mediaSide = dp(density, 120);
-            mediaView.setLayoutParams(new LinearLayout.LayoutParams(mediaSide, mediaSide));
-            card.addView(mediaView);
-        }
-
-        LinearLayout rightCol = new LinearLayout(activity);
-        rightCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        if (mediaView != null) rightLp.leftMargin = dp(density, 10);
-        rightCol.setLayoutParams(rightLp);
-
-        rightCol.addView(createBadgeRow(activity, ad, density));
-
-        TextView headlineView = null;
-        TextView bodyView = null;
-
-        if (!TextUtils.isEmpty(ad.getHeadline())) {
-            headlineView = new TextView(activity);
-            headlineView.setText(ad.getHeadline());
-            headlineView.setTextColor(Color.WHITE);
-            headlineView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            headlineView.setTypeface(Typeface.DEFAULT_BOLD);
-            headlineView.setMaxLines(2);
-            headlineView.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            hLp.topMargin = dp(density, 4);
-            headlineView.setLayoutParams(hLp);
-            rightCol.addView(headlineView);
-        }
-
-        if (!TextUtils.isEmpty(ad.getBody())) {
-            bodyView = new TextView(activity);
-            bodyView.setText(ad.getBody());
-            bodyView.setTextColor(Color.parseColor("#D1D5DB"));
-            bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-            bodyView.setMaxLines(1);
-            bodyView.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            bLp.topMargin = dp(density, 3);
-            bodyView.setLayoutParams(bLp);
-            rightCol.addView(bodyView);
-        }
-
-        Button cta = createCtaButton(activity, ad, density, 34, 12, 8, true, 6);
-        rightCol.addView(cta);
-        card.addView(rightCol);
-
-        return finalizeNativeAdView(
-            activity,
-            card,
-            Math.round(widthDp * density),
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            mediaView,
-            headlineView,
-            bodyView,
-            cta,
-            ad
-        );
-    }
-
-    /** 開場大卡片（>= 180dp 或未指定高度）：完整垂直卡片排版。 */
-    private NativeAdView buildFullCardAdView(Activity activity, NativeAd ad, float widthDp) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        LinearLayout card = createCardContainer(activity, density, LinearLayout.VERTICAL, 12, 14);
-        card.addView(createBadgeRow(activity, ad, density));
-
-        // 媒體視覺
-        MediaView mediaView = null;
-        TextView headlineView = null;
-        TextView bodyView = null;
-        MediaContent mediaContent = ad.getMediaContent();
-        if (mediaContent != null) {
-            float inner = widthDp - 24f;
-            float ratio = mediaContent.getAspectRatio() > 0f ? mediaContent.getAspectRatio() : 1.77f;
-            int mediaHeight = (int) Math.max(dp(density, 140), Math.min(dp(density, 220), inner / ratio));
-            mediaView = new MediaView(activity);
-            LinearLayout.LayoutParams mediaLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, mediaHeight);
-            mediaLp.topMargin = dp(density, 10);
-            mediaView.setLayoutParams(mediaLp);
-            card.addView(mediaView);
-        }
-
-        if (!TextUtils.isEmpty(ad.getHeadline())) {
-            headlineView = new TextView(activity);
-            headlineView.setText(ad.getHeadline());
-            headlineView.setTextColor(Color.WHITE);
-            headlineView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            headlineView.setTypeface(Typeface.DEFAULT_BOLD);
-            headlineView.setMaxLines(2);
-            headlineView.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            hLp.topMargin = dp(density, 10);
-            headlineView.setLayoutParams(hLp);
-            card.addView(headlineView);
-        }
-
-        if (!TextUtils.isEmpty(ad.getBody())) {
-            bodyView = new TextView(activity);
-            bodyView.setText(ad.getBody());
-            bodyView.setTextColor(Color.parseColor("#D1D5DB"));
-            bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            bodyView.setMaxLines(3);
-            bodyView.setEllipsize(TextUtils.TruncateAt.END);
-            bodyView.setLineSpacing(dp(density, 2), 1f);
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            bLp.topMargin = dp(density, 6);
-            bodyView.setLayoutParams(bLp);
-            card.addView(bodyView);
-        }
-
-        if (ad.getStarRating() != null && ad.getStarRating() > 0) {
-            TextView stars = new TextView(activity);
-            stars.setText("★ " + ad.getStarRating());
-            stars.setTextColor(Color.parseColor("#FBBF24"));
-            stars.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            sLp.topMargin = dp(density, 6);
-            stars.setLayoutParams(sLp);
-            stars.setTag(TAG_STARS);
-            card.addView(stars);
-        }
-
-        Button cta = createCtaButton(activity, ad, density, 42, 13, 10, true, 12);
-        card.addView(cta);
-
-        return finalizeNativeAdView(
-            activity,
-            card,
-            Math.round(widthDp * density),
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            mediaView,
-            headlineView,
-            bodyView,
-            cta,
-            ad
-        );
-    }
-
-    private int dp(float density, int value) {
-        return Math.round(value * density);
     }
 
     private void resolveLoaded(PluginCall call, boolean loaded) {

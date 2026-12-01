@@ -4,7 +4,7 @@ import { RuneLevel, RuneType } from './types';
 export const RUNE_ASSET_VERSION = '20261108-v2-full-evolution';
 
 export const getRuneImageUrl = (type: RuneType, level: RuneLevel): string => {
-  let base = import.meta.env.BASE_URL || '/';
+  let base = import.meta.env?.BASE_URL || '/';
   if (!base.endsWith('/')) {
     base += '/';
   }

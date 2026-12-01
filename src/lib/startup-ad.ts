@@ -24,14 +24,17 @@ interface StartupAdPlugin {
   }): Promise<NativeAdPlacementResult>;
   moveNativeAt(options: { x: number; y: number; visible: boolean; width?: number; height?: number }): Promise<void>;
   hideNative(): Promise<void>;
+  setFullscreen(options: { enabled: boolean }): Promise<void>;
 }
 
 const StartupAd = registerPlugin<StartupAdPlugin>('StartupAd');
 
-type AdUnitKey = keyof typeof adConfig.units & string;
+export type AdUnitKey = keyof typeof adConfig.units & string;
 
 /** 原生廣告層同一時間只有一個 view，記錄目前佔用它的廣告槽元素。 */
 let activeSlot: HTMLElement | null = null;
+/** 單調遞增請求序號：同一 slot 被新請求覆蓋時，舊請求即使回傳 loaded:false 也必須視為過期（null）。 */
+let requestSeq = 0;
 
 /** 原生廣告層被釋放時廣播的事件，讓其餘可見廣告槽重新接手。 */
 const NATIVE_AD_HIDDEN = 'startup-ad-hidden';
@@ -72,6 +75,7 @@ export function showNativeAdInSlot(
   if (rect.width < 80 || rect.bottom < 0) return Promise.resolve(null);
 
   activeSlot = slot;
+  const seq = ++requestSeq;
   return StartupAd.showNativeAt({
     adUnitId,
     x: rect.left,
@@ -80,11 +84,11 @@ export function showNativeAdInSlot(
     height: rect.height,
     compact,
   })
-    .then((result) => (activeSlot === slot ? result : null))
+    .then((result) => (activeSlot === slot && seq === requestSeq ? result : null))
     .catch((error) => {
       console.warn('[AdMob] native ad was skipped:', error);
       // 請求失敗時僅釋放佔用，不派發事件，避免多個 slot 在錯誤情境下互相觸發重試迴圈。
-      if (activeSlot === slot) activeSlot = null;
+      if (activeSlot === slot && seq === requestSeq) activeSlot = null;
       return null;
     });
 }
@@ -107,8 +111,15 @@ export function syncNativeAdInSlot(slot: HTMLElement | null): void {
 export function hideNativeAdInSlot(slot?: HTMLElement | null): void {
   if (slot !== undefined && activeSlot && activeSlot !== slot) return;
   activeSlot = null;
+  requestSeq += 1;
   if (Capacitor.isNativePlatform()) {
     void StartupAd.hideNative().catch(() => undefined);
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(NATIVE_AD_HIDDEN));
+}
+
+/** 切換 Android 原生沉浸全螢幕（收合／恢復狀態列與導覽列）。 */
+export function setNativeFullscreen(enabled: boolean): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  return StartupAd.setFullscreen({ enabled }).catch(() => undefined);
 }
