@@ -4,25 +4,32 @@
     "close": "閉じる",
     "menu": "メニュー",
     "fullscreen": "全画面",
+    "exitFullscreen": "全画面終了",
     "exit": "退出",
     "restart": "リスタート",
+    "restartShort": "再開",
     "score": "スコア",
     "scoreShort": "点",
     "moves": "手数",
     "movesShort": "手",
     "sound": "サウンド",
     "soundOn": "ミュート",
-    "soundOff": "ミュート解除"
+    "soundOff": "ミュート解除",
+    "backShort": "戻る",
+    "settings": "設定",
+    "on": "オン",
+    "off": "オフ"
   },
   "menu": {
     "collection": "ルーン図鑑",
     "alchemy": "錬金ノート",
     "reshuffle": "シャッフル",
-    "howto": "遊び方"
+    "howto": "遊び方",
+    "sound": "サウンド"
   },
   "game": {
-    "hintMatch": "同じルーンを3つつなげて合成。",
-    "hintVoid": "外周スロットへドラッグで破壊。"
+    "hintMatch": "同じルーンを3つつなげて合成",
+    "hintVoid": "外周スロットへドラッグで破壊"
   },
   "help": {
     "title": "ルーン操作ガイド",
@@ -36,7 +43,8 @@
     "voidTitle": "ヴォイド破壊",
     "voidDesc": "不要なルーンを外周スロットへ。",
     "lv5Name": "Lv5（究極ドラゴン）",
-    "bonusPts": "+{{n}}点"
+    "bonusPts": "+{{n}}点",
+    "confirm": "了解、プレイ開始"
   },
   "collection": {
     "title": "ルーン図鑑",
@@ -73,6 +81,11 @@
       "blade": "終極の神器！消去で全行/全列を破壊し、+10 点。"
     }
   },
+  "stats": {
+    "title": "錬金ノート",
+    "elementLevel": "属性 / Lv",
+    "hint": "数字はこのゲームで各レベルのルーンを錬成した回数を表します"
+  },
   "loader": {
     "progress": "ルーン読み込み中"
   },
@@ -106,5 +119,243 @@
       "ultimate": "アルティメット"
     },
     "missing": "PNG素材が見つからないか読み込み失敗：{{type}} Lv.{{level}}"
+  },
+  "home": {
+    "subtitle": "8つの錬金試練 · 同一盤面対決",
+    "clearedLabel": "クリア数",
+    "clearedLabelShort": "試練",
+    "starsLabel": "獲得スター",
+    "starsLabelShort": "スター",
+    "endlessScoreLabel": "エンドレス",
+    "endlessScoreLabelShort": "最高点",
+    "currentStagePrefix": "現在ステージ",
+    "challengeTitle": "フレンド挑戦状",
+    "challengeHint": "戦績、RN1コード、共有URLを貼付",
+    "challengePlaceholder": "RN1-R-... コード、戦績テキスト、またはURLを貼り付け",
+    "challengePlaceholderShort": "挑戦コード RN1-R-...",
+    "paste": "貼り付け",
+    "clear": "クリア",
+    "parse": "解析",
+    "clipboardDenied": "クリップボードを自動取得できませんでした。手動で貼り付けてください。",
+    "stagesTitle": "8つの試練",
+    "stagesSubtitle": "運要素なしの固定盤面 · 省手で3★とL2リプレイコードを獲得",
+    "locked": "未解放",
+    "unlockNeedPrev": "{{code}} 必要",
+    "currentTag": "現在",
+    "challengeClearedTag": "挑戦状クリア",
+    "resumeBadge": "再開",
+    "bestMoves": "最速 {{moves}} 手",
+    "bestMovesShort": "{{moves}} 手",
+    "bestScore": "{{score}} 点",
+    "parShort": "目安 {{par}} 手",
+    "limitShort": "上限 {{limit}} 手",
+    "shareBest": "ベスト記録を共有",
+    "shareBestShort": "共有",
+    "playStage": "試練を開始",
+    "resumeStage": "試練を再開",
+    "endlessTag": "メインモード",
+    "endlessTitle": "エンドレス錬金モード",
+    "endlessShort": "エンドレス",
+    "endlessDesc": "自由に上位ルーンを合成してハイスコアと図鑑コンプを目指そう",
+    "endlessStart": "開始",
+    "endlessResume": "再開",
+    "endlessStats": "記録 {{score}} 点 · {{moves}} 手",
+    "endlessFresh": "進行中のセーブはありません",
+    "backHome": "ホームへ",
+    "shareCopied": "戦績と挑戦コードをコピーしました",
+    "shareShared": "共有を開きました（カード＋コード）",
+    "shareDownloaded": "戦績カードを保存しました",
+    "shareFailed": "自動共有に失敗しました。もう一度お試しください。",
+    "solutionTag": "3★ 正解ガイド",
+    "solutionTitle": "3つ星クリア解法",
+    "solutionHint": "ステージを選ぶと3★リプレイ再生や手順を確認できます",
+    "solutionSummary": "{{moves}} 手クリア · {{score}} 点（3★ ≤{{gold}} 手）",
+    "watchSolutionReplay": "3★ 正解リプレイを見る",
+    "showSolutionSteps": "手順を見る",
+    "hideSolutionSteps": "手順を閉じる",
+    "solutionCoordLegend": "座標は(行, 列)、上から1~6・左から1~6",
+    "solutionDiscardAction": "外周へ破壊",
+    "solutionSetupStep": "配置"
+  },
+  "stage": {
+    "s1": {
+      "name": "初試錬金",
+      "subtitle": "入門スコア試練",
+      "desc": "合成と連鎖のリズムを掴み、制限手数内に1,200点を目指そう。"
+    },
+    "s2": {
+      "name": "宝石工房",
+      "subtitle": "結晶量産テスト",
+      "desc": "4連鎖や同時消しを駆使し、Lv2以上のルーンを24個合成。"
+    },
+    "s3": {
+      "name": "五連共鳴",
+      "subtitle": "純結晶への昇華",
+      "desc": "コンボを重ねてLv3以上の純結晶を3個合成しよう。"
+    },
+    "s4": {
+      "name": "烈焔鍛造",
+      "subtitle": "焔晶とスコアの両立",
+      "desc": "下段の焔結晶を活かし、焔Lv3を2個合成＆800点達成。"
+    },
+    "s5": {
+      "name": "連鎖嵐",
+      "subtitle": "単手バースト試練",
+      "desc": "大連鎖を仕込んで1,200点＆単手235点以上を達成。"
+    },
+    "s6": {
+      "name": "魔導書覚醒",
+      "subtitle": "下段アンカー合成",
+      "desc": "下段の配置結晶を束ね、Lv4以上の魔導書を1冊合成。"
+    },
+    "s7": {
+      "name": "双極試練",
+      "subtitle": "五属性バランス試練",
+      "desc": "均等な五属性盤面でスコアとLv3合成を両立しよう。"
+    },
+    "s8": {
+      "name": "魂刃終章",
+      "subtitle": "雷霆神器フィナーレ",
+      "desc": "盤面の雷魔導書を集結し、Lv5終極神器1個と1,500点を達成。"
+    },
+    "goal": {
+      "score": "{{target}} 点達成",
+      "mergesByMinLevel": "Lv{{level}}+ を {{target}} 個合成",
+      "mergesByTypeAndLevel": "{{type}} Lv{{level}} を {{target}} 個合成",
+      "singleMoveScore": "単手 {{target}} 点以上"
+    },
+    "hud": {
+      "movesLeft": "残り手数",
+      "movesUsed": "使用手数",
+      "parTarget": "目安 {{par}} 手",
+      "goldTarget": "3★ ≤{{gold}} 手",
+      "goals": "クリア目標",
+      "rivalLine": "相手 {{moves}} 手",
+      "rivalAhead": "リード中",
+      "rivalBehind": "追走中",
+      "retrySameBoard": "同盤面リトライ",
+      "highLevelDiscardWarn": "高位ルーン破棄の注意"
+    },
+    "badge": {
+      "none": "試練クリア",
+      "rivalBreaker": "挑戦撃破",
+      "stepMaster": "省手マスター",
+      "alchemyBurst": "錬金大爆発",
+      "over300": "単手300超",
+      "chainMage": "連鎖魔導",
+      "multiExpert": "同時消し達人",
+      "zeroDiscard": "無破棄クリア"
+    }
+  },
+  "badge": {
+    "none": "試練クリア",
+    "rival_breaker": "挑戦撃破",
+    "step_master": "省手マスター",
+    "alchemy_burst": "錬金大爆発",
+    "over_300": "単手300超",
+    "chain_mage": "連鎖魔導",
+    "multi_expert": "同時消し達人",
+    "zero_discard": "無破棄クリア"
+  },
+  "challenge": {
+    "previewTitle": "フレンド挑戦状プレビュー",
+    "verifiedL2": "L2 リプレイ検証済み",
+    "verifiedL1": "L1 サマリーコード",
+    "jumpNoticeTitle": "飛び級チャレンジ",
+    "jumpNoticeDesc": "このステージは通常進行で未解放です。同じ盤面で挑戦して記録を残せますが、後続ステージは解放されません。",
+    "rivalRecord": "相手の記録",
+    "rivalMoves": "クリア手数",
+    "rivalScore": "達成スコア",
+    "rivalTotalScore": "ボーナス込合計",
+    "rivalBurst": "単手最高",
+    "rivalCombo": "最大連鎖",
+    "rhythmTitle": "相手の手数リズム（ネタバレなし）",
+    "rhythmLegend": "⬜ 準備 · 🟦 3連 · 🟩 4連/C2 · 🟨 5連/C3/200+ · 🟪 Lv4+/350+",
+    "accept": "挑戦を受ける（同一盤面）",
+    "watchReplay": "相手のリプレイを見る",
+    "watchReplayHintUnlocked": "クリア済みのため、相手の全手順をそのまま再生できます。",
+    "watchReplayHintSpoiler": "未クリアのステージです。再生すると解法がそのまま表示されます。",
+    "watchReplayConfirm": "リプレイを再生する",
+    "codeLabel": "挑戦コード",
+    "errors": {
+      "no_code_found": "有効な Runic 挑戦コード（RN1-R-... / RN1-S-...）が見つかりません。",
+      "invalid_char": "コードに無効な文字が含まれています。コピー内容を確認してください。",
+      "too_short": "コードが短すぎます。欠けがないか確認してください。",
+      "unsupported_version": "非対応バージョンのコードです。アプリを最新にしてください。",
+      "outdated_rules": "旧ルール（v{{version}}）の戦績コードのため、現行ステージと互換性がありません。",
+      "invalid_stage": "コード内のステージ番号が無効です。",
+      "invalid_move_count": "コード内の手数がステージ上限を超えています。",
+      "invalid_length": "コードの長さが不正です。途切れている可能性があります。",
+      "invalid_padding": "末尾パディング検証に失敗しました。完全なコードを再取得してください。",
+      "crc_mismatch": "チェックサム（CRC）が一致しません。文字抜けや改変の可能性があります。",
+      "invalid_action": "リプレイ検証失敗：不正な操作コードが含まれています。",
+      "invalid_move": "リプレイ検証失敗：{{move}}手目が盤面上で実行できません。",
+      "early_clear": "リプレイ検証失敗：記録手数と初回クリア手数が一致しません。",
+      "not_cleared": "リプレイ検証失敗：手順の終了時点で目標未達です。",
+      "unknown": "挑戦コードの解析に失敗しました。"
+    }
+  },
+  "result": {
+    "clearedTitle": "試練クリア！",
+    "failedTitle": "手数切れ",
+    "failedSubtitle": "あと少し！同じ盤面でもう一度挑戦しよう。",
+    "newRecord": "新記録",
+    "movesLabel": "クリア手数",
+    "movesCompare": "目安 {{par}} 手 · 3★ ≤ {{gold}} 手",
+    "clearScoreLabel": "達成スコア",
+    "totalScoreLabel": "省手ボーナス込スコア",
+    "moveBonusHint": "基本 {{score}} + 残り {{left}} 手 (+{{bonus}})",
+    "maxSingleMove": "単手最高",
+    "maxCombo": "最大連鎖",
+    "bigMerges": "大消し回数",
+    "rhythmTitle": "手数リズム軌跡",
+    "rivalWinTitle": "挑戦撃破・逆挑戦状を送ろう！",
+    "rivalWinDesc": "{{myMoves}} 手（{{myScore}} 点）で相手の {{rivalMoves}} 手（{{rivalScore}} 点）を上回りました！",
+    "rivalTieTitle": "完全引き分け！",
+    "rivalTieDesc": "相手と同じ {{myMoves}} 手 · {{myScore}} 点。あと1手短縮か高得点で勝利！",
+    "rivalLoseMovesTitle": "あと {{diff}} 手！同盤面で即リトライ",
+    "rivalLoseScoreTitle": "手数は同点、スコア僅差！即リトライ",
+    "rivalLoseDesc": "相手の記録：{{rivalMoves}} 手 · {{rivalScore}} 点",
+    "goalsProgress": "目標の達成状況",
+    "goalDone": "達成",
+    "goalRemaining": "あと {{remaining}}",
+    "shareButton": "戦績共有",
+    "previewCard": "カード表示",
+    "shareChallengeBack": "逆挑戦状を共有",
+    "downloadCard": "戦績カードを保存",
+    "downloadingCard": "保存中...",
+    "copiedFeedback": "戦績と挑戦コードをコピーしました！",
+    "copiedWithCardFeedback": "戦績をコピーしカードを保存しました",
+    "sharedFeedback": "共有を開きました（カード＋コード）",
+    "downloadedFeedback": "戦績カードを保存しました！",
+    "shareFailedFeedback": "自動共有できませんでした。下のコードを手動でコピーしてください。",
+    "watchRivalReplay": "相手のクリア動画を見る",
+    "retrySameBoard": "同盤面リトライ",
+    "retryNow": "同盤面で今すぐ再挑戦",
+    "nextStage": "次のステージへ",
+    "goHome": "ホームへ",
+    "shareCodeLabel": "L2 実証リプレイコード",
+    "record": "記録",
+    "baseScore": "基本スコア",
+    "moveBonus": "省手ボーナス",
+    "achievementListTitle": "スター・実績リスト",
+    "starGoalLabel": "試練目標を達成",
+    "starParLabel": "目安 {{par}} 手以内",
+    "starGoldLabel": "ゴールド {{gold}} 手以内",
+    "achievedTag": "達成",
+    "movesOverShort": "+{{diff}} 手",
+    "honorsUnlockedLabel": "獲得称号"
+  },
+  "replay": {
+    "badge": "相手のリプレイ",
+    "solutionBadge": "3★ 正解デモ",
+    "solutionSwapHint": "{{step}}手目：交換 ({{r1}},{{c1}}) ↔ ({{r2}},{{c2}})",
+    "solutionDiscardHint": "{{step}}手目：外周破壊 ({{r}},{{c}})",
+    "stepProgress": "{{current}} / {{total}} 手目",
+    "pause": "一時停止",
+    "play": "再生",
+    "speed": "{{rate}}x",
+    "exit": "リプレイ終了",
+    "finished": "再生完了"
   }
 }

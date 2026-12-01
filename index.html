@@ -9,7 +9,37 @@
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%icons/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              runic: {
+                bg: '#151617',
+                board: '#222426',
+                cell: '#292B2D',
+                cellBorder: '#37393B',
+                divider: '#343638',
+                primary: '#F4F2EC',
+                secondary: '#BBBDBA',
+                muted: '#898D8D',
+                dim: '#626667',
+              }
+            },
+            fontFamily: {
+              gameTitle: ['Cinzel', 'serif'],
+              gameNum: ['Orbitron', 'sans-serif'],
+              gameSerif: ['Noto Serif TC', 'serif'],
+              gameSans: ['Noto Sans TC', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
     <style>
       :root {
         --sat: env(safe-area-inset-top, 0px);
@@ -17,26 +47,50 @@
         --sal: env(safe-area-inset-left, 0px);
         --sar: env(safe-area-inset-right, 0px);
       }
+      html, body, #root {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
       body {
-        background-color: #020617;
-        color: #e2e8f0;
+        background-color: #151617;
+        color: #F4F2EC;
+        font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
         overscroll-behavior: none;
+      }
+      .font-game-num,
+      .font-mono-num {
+        font-family: 'Orbitron', monospace, sans-serif;
+        font-feature-settings: "tnum" 1;
+      }
+      .font-game-title {
+        font-family: 'Cinzel', serif;
+      }
+      .font-game-serif {
+        font-family: 'Noto Serif TC', serif;
       }
       /* Custom scrollbar for webkit */
       ::-webkit-scrollbar {
-        width: 8px;
+        width: 4px;
+        height: 4px;
       }
       ::-webkit-scrollbar-track {
-        background: #1e293b;
+        background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: #475569;
+        background: #343638;
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #64748b;
+        background: #4b4e52;
       }
-      .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #475569 #1e293b; }
+      .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #343638 transparent; }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
       /* ===== 開場封面：跑馬燈（Marquee）動畫 ===== */
       /* 內容複製兩份後位移 -50%，可無縫循環 */
       @keyframes runic-marquee-left {

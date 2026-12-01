@@ -4,25 +4,32 @@
     "close": "Close",
     "menu": "Menu",
     "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit Fullscreen",
     "exit": "Exit",
     "restart": "Restart",
+    "restartShort": "Reset",
     "score": "Score",
     "scoreShort": "PTS",
     "moves": "Moves",
     "movesShort": "MV",
     "sound": "Sound",
     "soundOn": "Mute",
-    "soundOff": "Unmute"
+    "soundOff": "Unmute",
+    "backShort": "Back",
+    "settings": "Settings",
+    "on": "On",
+    "off": "Off"
   },
   "menu": {
     "collection": "Rune Codex",
     "alchemy": "Alchemy Notes",
     "reshuffle": "Reshuffle",
-    "howto": "How to Play"
+    "howto": "How to Play",
+    "sound": "Sound"
   },
   "game": {
-    "hintMatch": "Match 3 runes to synthesize.",
-    "hintVoid": "Drag to outer slots to destroy."
+    "hintMatch": "Match 3 runes to synthesize",
+    "hintVoid": "Drag to outer slots to destroy"
   },
   "help": {
     "title": "Rune Handbook",
@@ -36,7 +43,8 @@
     "voidTitle": "Void Destroy",
     "voidDesc": "Drag unneeded runes to outer void slots to destroy them.",
     "lv5Name": "Lv5 (Ultimate Dragon)",
-    "bonusPts": "+{{n}} pts"
+    "bonusPts": "+{{n}} pts",
+    "confirm": "Got it, let's play"
   },
   "collection": {
     "title": "Rune Codex",
@@ -73,6 +81,11 @@
       "blade": "Ultimate artifact! Clearing triggers full row/column blast plus +10 pts."
     }
   },
+  "stats": {
+    "title": "Alchemy Notes",
+    "elementLevel": "Element / Lv",
+    "hint": "Numbers indicate how many times you synthesized each rune level in this game"
+  },
   "loader": {
     "progress": "Rune loading progress"
   },
@@ -106,5 +119,243 @@
       "ultimate": "Ultimate"
     },
     "missing": "PNG asset missing or failed to load: {{type}} Lv.{{level}}"
+  },
+  "home": {
+    "subtitle": "8 Alchemy Trials · Same-Board Duels",
+    "clearedLabel": "Cleared",
+    "clearedLabelShort": "Trials",
+    "starsLabel": "Total Stars",
+    "starsLabelShort": "Stars",
+    "endlessScoreLabel": "Endless Score",
+    "endlessScoreLabelShort": "Endless",
+    "currentStagePrefix": "CURRENT",
+    "challengeTitle": "Friend Challenge",
+    "challengeHint": "Paste report, RN1 code, or share URL",
+    "challengePlaceholder": "Paste RN1-R-... code, battle report text, or challenge link",
+    "challengePlaceholderShort": "Paste code RN1-R-...",
+    "paste": "Paste",
+    "clear": "Clear",
+    "parse": "Verify",
+    "clipboardDenied": "Unable to read clipboard automatically. Please paste manually.",
+    "stagesTitle": "8 Alchemy Trials",
+    "stagesSubtitle": "Deterministic Boards · Save Moves for 3★ & L2 Proof Codes",
+    "locked": "Locked",
+    "unlockNeedPrev": "Clear {{code}}",
+    "currentTag": "Now",
+    "challengeClearedTag": "Challenge Clear",
+    "resumeBadge": "Resume",
+    "bestMoves": "Best {{moves}} mv",
+    "bestMovesShort": "{{moves}} mv",
+    "bestScore": "{{score}} pts",
+    "parShort": "Par {{par}}",
+    "limitShort": "Limit {{limit}}",
+    "shareBest": "Share best clear",
+    "shareBestShort": "Share",
+    "playStage": "Start Trial",
+    "resumeStage": "Resume Trial",
+    "endlessTag": "MAIN MODE",
+    "endlessTitle": "Endless Alchemy",
+    "endlessShort": "Endless",
+    "endlessDesc": "Synthesize high-tier artifacts freely, chase endless scores, and fill your codex",
+    "endlessStart": "Start",
+    "endlessResume": "Resume",
+    "endlessStats": "Save {{score}} pts · {{moves}} mv",
+    "endlessFresh": "No active save yet — start a fresh board anytime",
+    "backHome": "Home",
+    "shareCopied": "Report & challenge code copied",
+    "shareShared": "Share sheet opened (card + code)",
+    "shareDownloaded": "Result card downloaded",
+    "shareFailed": "Could not share automatically. Please try again.",
+    "solutionTag": "3★ SOLUTIONS",
+    "solutionTitle": "3-Star Walkthroughs",
+    "solutionHint": "Pick a stage to watch the 3★ replay or inspect step-by-step moves",
+    "solutionSummary": "{{moves}} mv · {{score}} pts (3★ ≤{{gold}})",
+    "watchSolutionReplay": "Watch 3★ Replay",
+    "showSolutionSteps": "Steps",
+    "hideSolutionSteps": "Hide",
+    "solutionCoordLegend": "Coords are (row, col), top-to-bottom 1–6, left-to-right 1–6",
+    "solutionDiscardAction": "Discard",
+    "solutionSetupStep": "Setup"
+  },
+  "stage": {
+    "s1": {
+      "name": "First Transmutation",
+      "subtitle": "Score Trial",
+      "desc": "Master synthesis flow and reach 1,200 points within the move limit."
+    },
+    "s2": {
+      "name": "Gem Workshop",
+      "subtitle": "Crystal Production",
+      "desc": "Chain 4-matches and multi-clears to forge 24 Lv2+ runes."
+    },
+    "s3": {
+      "name": "Five-Link Resonance",
+      "subtitle": "Crystal Ascension",
+      "desc": "Build high combos to synthesize 3 Pure Crystals (Lv3+)."
+    },
+    "s4": {
+      "name": "Blaze Forge",
+      "subtitle": "Dual Fire Objective",
+      "desc": "Leverage bottom-row Blaze gems to forge 2 Fire Lv3 Crystals and 800 pts."
+    },
+    "s5": {
+      "name": "Chain Tempest",
+      "subtitle": "Single-Move Burst",
+      "desc": "Set up cascading combos to reach 1,200 pts and a 235+ single-move burst."
+    },
+    "s6": {
+      "name": "Tome Awakening",
+      "subtitle": "Anchored Ascension",
+      "desc": "Unite the preset bottom-row crystals to awaken 1 Arcane Tome (Lv4+)."
+    },
+    "s7": {
+      "name": "Twin Polarity",
+      "subtitle": "Five-Element Balance",
+      "desc": "Balance score and crystal synthesis across an even five-element board."
+    },
+    "s8": {
+      "name": "Soulblade Finale",
+      "subtitle": "Thunder Artifact Trial",
+      "desc": "Unite the Lightning tomes to forge 1 Ultimate Artifact (Lv5) and 1,500 pts."
+    },
+    "goal": {
+      "score": "Reach {{target}} pts",
+      "mergesByMinLevel": "Forge {{target}} Lv{{level}}+",
+      "mergesByTypeAndLevel": "Forge {{target}} {{type}} Lv{{level}}",
+      "singleMoveScore": "Single move ≥ {{target}}"
+    },
+    "hud": {
+      "movesLeft": "Moves Left",
+      "movesUsed": "Moves Used",
+      "parTarget": "Par {{par}}",
+      "goldTarget": "3★ ≤{{gold}}",
+      "goals": "Goals",
+      "rivalLine": "Rival {{moves}} mv",
+      "rivalAhead": "Ahead of Rival",
+      "rivalBehind": "Behind Rival",
+      "retrySameBoard": "Retry Board",
+      "highLevelDiscardWarn": "High-tier rune discard warning"
+    },
+    "badge": {
+      "none": "Trial Cleared",
+      "rivalBreaker": "Rival Breaker",
+      "stepMaster": "Move Master",
+      "alchemyBurst": "Alchemy Burst",
+      "over300": "300+ Burst",
+      "chainMage": "Chain Mage",
+      "multiExpert": "Multi-Clear Pro",
+      "zeroDiscard": "Zero Discard"
+    }
+  },
+  "badge": {
+    "none": "Trial Cleared",
+    "rival_breaker": "Rival Breaker",
+    "step_master": "Move Master",
+    "alchemy_burst": "Alchemy Burst",
+    "over_300": "300+ Burst",
+    "chain_mage": "Chain Mage",
+    "multi_expert": "Multi-Clear Pro",
+    "zero_discard": "Zero Discard"
+  },
+  "challenge": {
+    "previewTitle": "Challenge Preview",
+    "verifiedL2": "L2 Replay Verified",
+    "verifiedL1": "L1 Summary Code",
+    "jumpNoticeTitle": "Skip-Ahead Challenge",
+    "jumpNoticeDesc": "This stage is not unlocked in mainline yet. You can still duel on the exact same board and save your best score, without unlocking later stages.",
+    "rivalRecord": "Rival Record",
+    "rivalMoves": "Clear Moves",
+    "rivalScore": "Clear Score",
+    "rivalTotalScore": "Total w/ Bonus",
+    "rivalBurst": "Best Move",
+    "rivalCombo": "Max Combo",
+    "rhythmTitle": "Rival Move Rhythm (Spoiler-Free)",
+    "rhythmLegend": "⬜ Setup · 🟦 3-Match · 🟩 4-Match/C2 · 🟨 5+/C3/200+ · 🟪 Lv4+/350+",
+    "accept": "Accept Challenge (Same Board)",
+    "watchReplay": "Watch Rival Replay",
+    "watchReplayHintUnlocked": "You have cleared this stage and can inspect every move.",
+    "watchReplayHintSpoiler": "You haven't cleared this stage yet. Watching will reveal the solution.",
+    "watchReplayConfirm": "Confirm Watch Replay",
+    "codeLabel": "Challenge Code",
+    "errors": {
+      "no_code_found": "No valid Runic challenge code found (expected RN1-R-... or RN1-S-...).",
+      "invalid_char": "Challenge code contains invalid characters. Check your copy.",
+      "too_short": "Challenge code is too short. Make sure nothing was cut off.",
+      "unsupported_version": "Unsupported challenge code version. Please update Runic.",
+      "outdated_rules": "This code is from an older ruleset (v{{version}}) and is incompatible with current stages.",
+      "invalid_stage": "Invalid stage ID in challenge code.",
+      "invalid_move_count": "Move count in challenge code exceeds stage limits.",
+      "invalid_length": "Invalid challenge code length. It may be truncated or altered.",
+      "invalid_padding": "Trailing bit verification failed. Ask your friend for the full code.",
+      "crc_mismatch": "Checksum mismatch (CRC). The code may be incomplete or altered.",
+      "invalid_action": "Replay verification failed: invalid action instruction.",
+      "invalid_move": "Replay verification failed: move #{{move}} is illegal on this board.",
+      "early_clear": "Replay verification failed: move count does not match first clear.",
+      "not_cleared": "Replay verification failed: move sequence did not meet stage goals.",
+      "unknown": "Failed to verify challenge code. Please check and try again."
+    }
+  },
+  "result": {
+    "clearedTitle": "Trial Cleared!",
+    "failedTitle": "Out of Moves",
+    "failedSubtitle": "So close! Retry the exact same board right away.",
+    "newRecord": "New Best",
+    "movesLabel": "Clear Moves",
+    "movesCompare": "Par {{par}} · 3★ ≤ {{gold}}",
+    "clearScoreLabel": "Clear Score",
+    "totalScoreLabel": "Total Score w/ Bonus",
+    "moveBonusHint": "Clear {{score}} + {{left}} left (+{{bonus}})",
+    "maxSingleMove": "Best Move",
+    "maxCombo": "Max Combo",
+    "bigMerges": "Big Clears",
+    "rhythmTitle": "Move Rhythm Strip",
+    "rivalWinTitle": "Victory · Send a Counter-Challenge!",
+    "rivalWinDesc": "Your {{myMoves}} mv ({{myScore}} pts) beat rival's {{rivalMoves}} mv ({{rivalScore}} pts)!",
+    "rivalTieTitle": "Exact Tie!",
+    "rivalTieDesc": "Matched rival at {{myMoves}} mv · {{myScore}} pts. Shave a move or score higher to win!",
+    "rivalLoseMovesTitle": "Only {{diff}} move(s) behind! Retry Now",
+    "rivalLoseScoreTitle": "Same moves, close on score! Retry Now",
+    "rivalLoseDesc": "Rival record: {{rivalMoves}} mv · {{rivalScore}} pts",
+    "goalsProgress": "Goal Progress",
+    "goalDone": "Met",
+    "goalRemaining": "{{remaining}} left",
+    "shareButton": "Share",
+    "previewCard": "Card",
+    "shareChallengeBack": "Counter-Challenge & Share",
+    "downloadCard": "Download Card",
+    "downloadingCard": "Saving...",
+    "copiedFeedback": "Report & challenge code copied!",
+    "copiedWithCardFeedback": "Report copied & card downloaded",
+    "sharedFeedback": "Share sheet opened (card + code)",
+    "downloadedFeedback": "Result card downloaded!",
+    "shareFailedFeedback": "Could not share automatically. Copy the code below manually.",
+    "watchRivalReplay": "Watch Rival Replay",
+    "retrySameBoard": "Retry Same Board",
+    "retryNow": "Retry Same Board Now",
+    "nextStage": "Next Stage",
+    "goHome": "Home",
+    "shareCodeLabel": "L2 Proof Challenge Code",
+    "record": "Record",
+    "baseScore": "Base Score",
+    "moveBonus": "Move Bonus",
+    "achievementListTitle": "Stars & Achievements",
+    "starGoalLabel": "Complete trial goals",
+    "starParLabel": "Par clear ≤ {{par}} mv",
+    "starGoldLabel": "Gold clear ≤ {{gold}} mv",
+    "achievedTag": "Cleared",
+    "movesOverShort": "+{{diff}} mv",
+    "honorsUnlockedLabel": "Run Honors"
+  },
+  "replay": {
+    "badge": "Rival Replay",
+    "solutionBadge": "3★ Solution",
+    "solutionSwapHint": "Move {{step}}: Swap ({{r1}},{{c1}}) ↔ ({{r2}},{{c2}})",
+    "solutionDiscardHint": "Move {{step}}: Discard ({{r}},{{c}})",
+    "stepProgress": "Move {{current}} / {{total}}",
+    "pause": "Pause",
+    "play": "Resume",
+    "speed": "{{rate}}x",
+    "exit": "Exit Replay",
+    "finished": "Replay Finished"
   }
 }

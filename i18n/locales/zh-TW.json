@@ -4,25 +4,32 @@
     "close": "關閉",
     "menu": "選單",
     "fullscreen": "全螢幕",
+    "exitFullscreen": "退出全螢幕",
     "exit": "退出",
     "restart": "重新開始",
+    "restartShort": "重開",
     "score": "分數",
     "scoreShort": "分",
     "moves": "步數",
     "movesShort": "步",
     "sound": "音效",
     "soundOn": "關閉音效",
-    "soundOff": "開啟音效"
+    "soundOff": "開啟音效",
+    "backShort": "返回",
+    "settings": "設定",
+    "on": "開",
+    "off": "關"
   },
   "menu": {
     "collection": "符文圖鑑",
     "alchemy": "煉金手札",
     "reshuffle": "戰術重洗",
-    "howto": "操作說明"
+    "howto": "操作說明",
+    "sound": "音效"
   },
   "game": {
-    "hintMatch": "連線 3 個相同符文合成。",
-    "hintVoid": "拖至外圍插槽可銷毀。"
+    "hintMatch": "連線 3 個相同符文合成",
+    "hintVoid": "拖至外圍插槽可銷毀"
   },
   "help": {
     "title": "符文操作手冊",
@@ -36,7 +43,8 @@
     "voidTitle": "虛空銷毀",
     "voidDesc": "把不需要的符文拖到外圍插槽銷毀。",
     "lv5Name": "Lv5（終極神龍）",
-    "bonusPts": "+{{n}} 分"
+    "bonusPts": "+{{n}} 分",
+    "confirm": "了解，開始遊玩"
   },
   "collection": {
     "title": "符文圖鑑",
@@ -73,6 +81,11 @@
       "blade": "終極神器！消除觸發全行／全列摧毀，再得 +10 分。"
     }
   },
+  "stats": {
+    "title": "煉金手札",
+    "elementLevel": "屬性 / 等級",
+    "hint": "數字代表您在本局遊戲中，成功煉成該等級符文的次數"
+  },
   "loader": {
     "progress": "符文載入進度"
   },
@@ -106,5 +119,243 @@
       "ultimate": "終極神龍 (Ultimate)"
     },
     "missing": "PNG 素材遺失或載入失敗：{{type}} Lv.{{level}}"
+  },
+  "home": {
+    "subtitle": "八關煉金試煉 · 同盤面對決",
+    "clearedLabel": "試煉通關",
+    "clearedLabelShort": "試煉",
+    "starsLabel": "累積星等",
+    "starsLabelShort": "累積星等",
+    "endlessScoreLabel": "無盡分數",
+    "endlessScoreLabelShort": "無盡最高",
+    "currentStagePrefix": "目前關卡",
+    "challengeTitle": "好友戰帖",
+    "challengeHint": "貼上戰報、RN1 碼或分享連結",
+    "challengePlaceholder": "貼上 RN1-R-... 戰帖碼、整段戰報文字或分享連結",
+    "challengePlaceholderShort": "貼上戰帖碼 RN1-R-...",
+    "paste": "貼上",
+    "clear": "清除",
+    "parse": "解析",
+    "clipboardDenied": "無法自動讀取剪貼簿，請直接於輸入框手動貼上。",
+    "stagesTitle": "八關試煉",
+    "stagesSubtitle": "固定盤面零運氣 · 省步衝 3★ 與 L2 真跡碼",
+    "locked": "未解鎖",
+    "unlockNeedPrev": "需過 {{code}}",
+    "currentTag": "目前",
+    "challengeClearedTag": "戰帖通關",
+    "resumeBadge": "續玩",
+    "bestMoves": "最佳 {{moves}} 步",
+    "bestMovesShort": "{{moves}} 步",
+    "bestScore": "{{score}} 分",
+    "parShort": "標準 {{par}} 步",
+    "limitShort": "上限 {{limit}} 步",
+    "shareBest": "分享本關最佳戰績",
+    "shareBestShort": "戰帖",
+    "playStage": "開始試煉",
+    "resumeStage": "繼續試煉",
+    "endlessTag": "主要遊玩",
+    "endlessTitle": "無盡煉金模式",
+    "endlessShort": "無盡煉金",
+    "endlessDesc": "自由合成高階符文神器、無限累積高分與點亮圖鑑",
+    "endlessStart": "開始無盡",
+    "endlessResume": "繼續無盡",
+    "endlessStats": "存檔 {{score}} 分 · {{moves}} 步",
+    "endlessFresh": "尚無進行中存檔，隨時開啟全新盤面",
+    "backHome": "回首頁",
+    "shareCopied": "已複製戰報與戰帖碼",
+    "shareShared": "已開啟分享（含圖卡與戰帖碼）",
+    "shareDownloaded": "已下載戰績圖卡",
+    "shareFailed": "無法自動分享，請稍後再試",
+    "solutionTag": "3★ 正解攻略",
+    "solutionTitle": "三星通關答案與示範",
+    "solutionHint": "選擇關卡即可觀看 3★ 正解重播或對照每步走法",
+    "solutionSummary": "{{moves}} 步通關 · {{score}} 分（3★ ≤{{gold}} 步）",
+    "watchSolutionReplay": "觀看 3★ 正解重播",
+    "showSolutionSteps": "步驟拆解",
+    "hideSolutionSteps": "收合步驟",
+    "solutionCoordLegend": "座標為（列, 欄），由上到下 1~6、由左到右 1~6",
+    "solutionDiscardAction": "拖出銷毀",
+    "solutionSetupStep": "鋪路"
+  },
+  "stage": {
+    "s1": {
+      "name": "初試煉金",
+      "subtitle": "入門得分試煉",
+      "desc": "熟悉連鎖與合成節奏，在限步內累積 1,200 分。"
+    },
+    "s2": {
+      "name": "寶石工坊",
+      "subtitle": "結晶量產考驗",
+      "desc": "善用 4 連與多消，穩定產出 24 顆 Lv2 以上符文。"
+    },
+    "s3": {
+      "name": "五連共鳴",
+      "subtitle": "晶石進階合成",
+      "desc": "以高連擊推進階級，合成 3 顆 Lv3 以上純淨晶石。"
+    },
+    "s4": {
+      "name": "烈焰鍛造",
+      "subtitle": "雙目標火晶鍛造",
+      "desc": "運用底排烈焰結晶，鍛造 2 顆烈焰 Lv3 晶石並達 800 分。"
+    },
+    "s5": {
+      "name": "連鎖風暴",
+      "subtitle": "單步爆發考驗",
+      "desc": "佈局多波連鎖或大消，達成 1,200 分且單步得分 ≥ 235。"
+    },
+    "s6": {
+      "name": "魔典覺醒",
+      "subtitle": "底排錨定合成",
+      "desc": "匯聚底排預置晶石，喚醒 1 本 Lv4 以上魔法典籍。"
+    },
+    "s7": {
+      "name": "雙極試煉",
+      "subtitle": "五元素均衡考驗",
+      "desc": "在五元素均勻盤面中兼顧分數與高階合成。"
+    },
+    "s8": {
+      "name": "魂刃終章",
+      "subtitle": "雷霆神器終局",
+      "desc": "集結盤面雷霆典籍，鍛造 1 把 Lv5 終極神器並達 1,500 分。"
+    },
+    "goal": {
+      "score": "達 {{target}} 分",
+      "mergesByMinLevel": "合成 {{target}} 顆 Lv{{level}}+",
+      "mergesByTypeAndLevel": "合成 {{target}} 顆 {{type}} Lv{{level}}",
+      "singleMoveScore": "單步得分 ≥ {{target}}"
+    },
+    "hud": {
+      "movesLeft": "剩餘步數",
+      "movesUsed": "已用步數",
+      "parTarget": "標準 {{par}} 步",
+      "goldTarget": "3★ ≤{{gold}} 步",
+      "goals": "過關目標",
+      "rivalLine": "對手 {{moves}} 步",
+      "rivalAhead": "領先對手",
+      "rivalBehind": "落後對手",
+      "retrySameBoard": "同盤面重來",
+      "highLevelDiscardWarn": "高階符石銷毀提醒"
+    },
+    "badge": {
+      "none": "試煉通關",
+      "rivalBreaker": "踢館成功",
+      "stepMaster": "省步大師",
+      "alchemyBurst": "煉金大爆發",
+      "over300": "單步破三百",
+      "chainMage": "連鎖魔導",
+      "multiExpert": "多消專家",
+      "zeroDiscard": "零棄石通關"
+    }
+  },
+  "badge": {
+    "none": "試煉通關",
+    "rival_breaker": "踢館成功",
+    "step_master": "省步大師",
+    "alchemy_burst": "煉金大爆發",
+    "over_300": "單步破三百",
+    "chain_mage": "連鎖魔導",
+    "multi_expert": "多消專家",
+    "zero_discard": "零棄石通關"
+  },
+  "challenge": {
+    "previewTitle": "好友戰帖預覽",
+    "verifiedL2": "L2 真跡重播已驗證",
+    "verifiedL1": "L1 戰績摘要碼",
+    "jumpNoticeTitle": "跳級挑戰模式",
+    "jumpNoticeDesc": "此關尚未於主線解鎖。接受戰帖仍可在相同盤面對決並保存最佳成績，但不會解鎖後續主線關卡。",
+    "rivalRecord": "對手戰績",
+    "rivalMoves": "通關步數",
+    "rivalScore": "達標分數",
+    "rivalTotalScore": "含省步總分",
+    "rivalBurst": "單步最高",
+    "rivalCombo": "最高連鎖",
+    "rhythmTitle": "對手步數節奏（不暴雷）",
+    "rhythmLegend": "⬜ 鋪路 · 🟦 3連 · 🟩 4連/C2 · 🟨 5連/C3/200+ · 🟪 Lv4+/350+",
+    "accept": "接受戰帖（同盤面挑戰）",
+    "watchReplay": "觀看對手重播",
+    "watchReplayHintUnlocked": "你已通過此關，可直接觀看對手每一步解法。",
+    "watchReplayHintSpoiler": "你尚未通過此關，觀看對手重播會直接揭露通關解法。",
+    "watchReplayConfirm": "確認觀看對手重播",
+    "codeLabel": "戰帖碼",
+    "errors": {
+      "no_code_found": "找不到有效的 Runic 戰帖碼（格式應含 RN1-R-... 或 RN1-S-...）。",
+      "invalid_char": "戰帖碼包含無效字元，請確認是否完整複製。",
+      "too_short": "戰帖碼長度不足，請確認是否漏字。",
+      "unsupported_version": "不支援此版本的戰帖碼，請更新遊戲至最新版本。",
+      "outdated_rules": "此為舊版規則（v{{version}}）的戰績碼，與現行關卡規則不相容。",
+      "invalid_stage": "戰帖碼對應的關卡編號無效。",
+      "invalid_move_count": "戰帖碼中的步數資料超出關卡限制。",
+      "invalid_length": "戰帖碼長度異常，可能遭到截斷或更動。",
+      "invalid_padding": "戰帖碼尾端校驗失敗，請向好友重新複製完整碼。",
+      "crc_mismatch": "戰帖碼校驗失敗（CRC 不符），可能漏字或遭到竄改。",
+      "invalid_action": "真跡重播驗證失敗：包含不合法的操作指令。",
+      "invalid_move": "真跡重播驗證失敗：第 {{move}} 步在該盤面無法執行。",
+      "early_clear": "真跡重播驗證失敗：紀錄步數與實際達標步數不一致。",
+      "not_cleared": "真跡重播驗證失敗：該操作序列未能達成關卡目標。",
+      "unknown": "戰帖碼解析失敗，請確認內容後再試。"
+    }
+  },
+  "result": {
+    "clearedTitle": "試煉通關！",
+    "failedTitle": "步數用盡",
+    "failedSubtitle": "差一點就能達標！同樣的盤面再試一次吧。",
+    "newRecord": "新紀錄",
+    "movesLabel": "通關步數",
+    "movesCompare": "標準 {{par}} 步 · 3★ ≤ {{gold}} 步",
+    "clearScoreLabel": "達標分數",
+    "totalScoreLabel": "含省步獎勵總分",
+    "moveBonusHint": "達標 {{score}} + 省 {{left}} 步獎勵 +{{bonus}}",
+    "maxSingleMove": "單步最高",
+    "maxCombo": "最高連鎖",
+    "bigMerges": "大消次數",
+    "rhythmTitle": "步數節奏軌跡",
+    "rivalWinTitle": "踢館成功・反下戰帖！",
+    "rivalWinDesc": "你以 {{myMoves}} 步（{{myScore}} 分）擊敗對手 {{rivalMoves}} 步（{{rivalScore}} 分）！",
+    "rivalTieTitle": "勢均力敵・完全平手！",
+    "rivalTieDesc": "與對手同為 {{myMoves}} 步 · {{myScore}} 分，再省一步或衝更高分就能勝出！",
+    "rivalLoseMovesTitle": "只差 {{diff}} 步！同盤面立即重來",
+    "rivalLoseScoreTitle": "步數打平，只差分數！同盤面立即重來",
+    "rivalLoseDesc": "對手戰績：{{rivalMoves}} 步 · {{rivalScore}} 分",
+    "goalsProgress": "目標達成進度",
+    "goalDone": "已達成",
+    "goalRemaining": "尚差 {{remaining}}",
+    "shareButton": "分享戰報",
+    "previewCard": "檢視圖卡",
+    "shareChallengeBack": "反下戰帖・分享戰報",
+    "downloadCard": "下載戰績圖卡",
+    "downloadingCard": "儲存中...",
+    "copiedFeedback": "已複製戰報與戰帖碼！",
+    "copiedWithCardFeedback": "已複製戰報並下載戰績圖卡",
+    "sharedFeedback": "已開啟分享（含圖卡與戰帖碼）",
+    "downloadedFeedback": "戰績圖卡已下載！",
+    "shareFailedFeedback": "無法自動分享，請手動複製下方戰帖碼。",
+    "watchRivalReplay": "觀看對手通關重播",
+    "retrySameBoard": "同盤面重來",
+    "retryNow": "同盤面立即重來",
+    "nextStage": "下一關",
+    "goHome": "回首頁",
+    "shareCodeLabel": "L2 真跡戰帖碼",
+    "record": "紀錄",
+    "baseScore": "基礎得分",
+    "moveBonus": "省步獎勵",
+    "achievementListTitle": "星級與成就清單",
+    "starGoalLabel": "達成試煉目標",
+    "starParLabel": "標準步數 ≤ {{par}} 步",
+    "starGoldLabel": "金牌省步 ≤ {{gold}} 步",
+    "achievedTag": "已達成",
+    "movesOverShort": "多 {{diff}} 步",
+    "honorsUnlockedLabel": "本局榮譽"
+  },
+  "replay": {
+    "badge": "對手重播",
+    "solutionBadge": "3★ 正解示範",
+    "solutionSwapHint": "第 {{step}} 步：交換 ({{r1}},{{c1}}) ↔ ({{r2}},{{c2}})",
+    "solutionDiscardHint": "第 {{step}} 步：銷毀外圍 ({{r}},{{c}})",
+    "stepProgress": "第 {{current}} / {{total}} 步",
+    "pause": "暫停",
+    "play": "繼續",
+    "speed": "{{rate}}x",
+    "exit": "退出重播",
+    "finished": "重播完畢"
   }
 }

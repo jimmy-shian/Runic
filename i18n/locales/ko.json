@@ -4,25 +4,32 @@
     "close": "닫기",
     "menu": "메뉴",
     "fullscreen": "전체 화면",
+    "exitFullscreen": "전체 화면 종료",
     "exit": "나가기",
     "restart": "다시 시작",
+    "restartShort": "재시작",
     "score": "점수",
     "scoreShort": "점",
     "moves": "이동",
     "movesShort": "회",
     "sound": "사운드",
     "soundOn": "음소거",
-    "soundOff": "음소거 해제"
+    "soundOff": "음소거 해제",
+    "backShort": "뒤로",
+    "settings": "설정",
+    "on": "켜짐",
+    "off": "꺼짐"
   },
   "menu": {
     "collection": "룬 도감",
     "alchemy": "연금 노트",
     "reshuffle": "재배열",
-    "howto": "플레이 방법"
+    "howto": "플레이 방법",
+    "sound": "사운드"
   },
   "game": {
-    "hintMatch": "같은 룬 3개를 연결해 합성.",
-    "hintVoid": "바깥 슬롯으로 드래그하면 파괴."
+    "hintMatch": "같은 룬 3개를 연결해 합성",
+    "hintVoid": "바깥 슬롯으로 드래그하면 파괴"
   },
   "help": {
     "title": "룬 플레이 가이드",
@@ -36,7 +43,8 @@
     "voidTitle": "공동 파괴",
     "voidDesc": "필요 없는 룬을 바깥 슬롯으로 드래그해 파괴.",
     "lv5Name": "Lv5(궁극의 용)",
-    "bonusPts": "+{{n}}점"
+    "bonusPts": "+{{n}}점",
+    "confirm": "확인, 플레이 시작"
   },
   "collection": {
     "title": "룬 도감",
@@ -73,6 +81,11 @@
       "blade": "궁극의 신기! 제거 시 전체 행/열 파괴 + +10점."
     }
   },
+  "stats": {
+    "title": "연금 노트",
+    "elementLevel": "속성 / 레벨",
+    "hint": "숫자는 이번 게임에서 해당 레벨의 룬을 연성한 횟수를 나타냅니다"
+  },
   "loader": {
     "progress": "룬 로딩 중"
   },
@@ -106,5 +119,243 @@
       "ultimate": "얼티밋"
     },
     "missing": "PNG 소재 누락 또는 로드 실패: {{type}} Lv.{{level}}"
+  },
+  "home": {
+    "subtitle": "8단계 연금 시련 · 동일 보드 대결",
+    "clearedLabel": "클리어",
+    "clearedLabelShort": "시련",
+    "starsLabel": "총 별",
+    "starsLabelShort": "누적 별",
+    "endlessScoreLabel": "무한 점수",
+    "endlessScoreLabelShort": "무한 최고",
+    "currentStagePrefix": "현재 스테이지",
+    "challengeTitle": "친구 도전장",
+    "challengeHint": "전적, RN1 코드, 공유 링크 붙여넣기",
+    "challengePlaceholder": "RN1-R-... 코드, 전적 텍스트 또는 링크 붙여넣기",
+    "challengePlaceholderShort": "도전 코드 RN1-R-...",
+    "paste": "붙여넣기",
+    "clear": "지우기",
+    "parse": "확인",
+    "clipboardDenied": "클립보드를 자동으로 읽지 못했습니다. 직접 붙여넣어 주세요.",
+    "stagesTitle": "8단계 시련",
+    "stagesSubtitle": "운 없는 고정 보드 · 적은 이동으로 3★와 L2 리플레이 코드 획득",
+    "locked": "잠김",
+    "unlockNeedPrev": "{{code}} 필요",
+    "currentTag": "현재",
+    "challengeClearedTag": "도전장 클리어",
+    "resumeBadge": "이어하기",
+    "bestMoves": "최고 {{moves}}회",
+    "bestMovesShort": "{{moves}}회",
+    "bestScore": "{{score}}점",
+    "parShort": "기준 {{par}}회",
+    "limitShort": "제한 {{limit}}회",
+    "shareBest": "최고 기록 공유",
+    "shareBestShort": "공유",
+    "playStage": "시련 시작",
+    "resumeStage": "시련 이어하기",
+    "endlessTag": "메인 모드",
+    "endlessTitle": "무한 연금 모드",
+    "endlessShort": "무한 연금",
+    "endlessDesc": "상위 룬 신기를 자유롭게 합성하고 최고 점수와 도감을 채워보세요",
+    "endlessStart": "시작",
+    "endlessResume": "이어하기",
+    "endlessStats": "저장 {{score}}점 · {{moves}}회",
+    "endlessFresh": "진행 중인 저장이 없습니다",
+    "backHome": "홈으로",
+    "shareCopied": "전적과 도전 코드가 복사되었습니다",
+    "shareShared": "공유 열림 (카드 + 도전 코드)",
+    "shareDownloaded": "전적 카드를 저장했습니다",
+    "shareFailed": "자동 공유에 실패했습니다. 다시 시도해 주세요.",
+    "solutionTag": "3★ 정답 공략",
+    "solutionTitle": "3성 클리어 정답 보기",
+    "solutionHint": "스테이지를 선택해 3★ 리플레이나 단계별 수순을 확인하세요",
+    "solutionSummary": "{{moves}}회 클리어 · {{score}}점 (3★ ≤{{gold}}회)",
+    "watchSolutionReplay": "3★ 정답 리플레이 보기",
+    "showSolutionSteps": "수순 펼치기",
+    "hideSolutionSteps": "수순 접기",
+    "solutionCoordLegend": "좌표는 (행, 열), 위→아래 1~6 / 왼→오른쪽 1~6",
+    "solutionDiscardAction": "외곽 파괴",
+    "solutionSetupStep": "정비"
+  },
+  "stage": {
+    "s1": {
+      "name": "첫 연금술",
+      "subtitle": "입문 점수 시련",
+      "desc": "합성과 연쇄 흐름을 익히고 제한 이동 안에 1,200점을 달성하세요."
+    },
+    "s2": {
+      "name": "보석 공방",
+      "subtitle": "결정 대량 합성",
+      "desc": "4매치와 다중 제거를 활용해 Lv2+ 룬 24개를 합성하세요."
+    },
+    "s3": {
+      "name": "5연 공명",
+      "subtitle": "순결정 승급",
+      "desc": "높은 콤보로 Lv3+ 순결정 3개를 합성하세요."
+    },
+    "s4": {
+      "name": "화염 단조",
+      "subtitle": "화염 수정 & 점수",
+      "desc": "하단 화염 결정을 활용해 화염 Lv3 2개 합성과 800점을 달성하세요."
+    },
+    "s5": {
+      "name": "연쇄 폭풍",
+      "subtitle": "단일 이동 폭발",
+      "desc": "연쇄를 설계해 1,200점과 단일 이동 235점 이상을 달성하세요."
+    },
+    "s6": {
+      "name": "마도서 각성",
+      "subtitle": "하단 고정 합성",
+      "desc": "하단에 배치된 수정을 모아 Lv4+ 마도서 1권을 합성하세요."
+    },
+    "s7": {
+      "name": "쌍극 시련",
+      "subtitle": "5원소 균형 시련",
+      "desc": "균등한 5원소 보드에서 점수와 Lv3+ 합성을 모두 달성하세요."
+    },
+    "s8": {
+      "name": "혼검 종장",
+      "subtitle": "뇌정 신기 최종전",
+      "desc": "뇌정 마도서를 모아 Lv5 궁극 신기 1개와 1,500점을 달성하세요."
+    },
+    "goal": {
+      "score": "{{target}}점 달성",
+      "mergesByMinLevel": "Lv{{level}}+ {{target}}개 합성",
+      "mergesByTypeAndLevel": "{{type}} Lv{{level}} {{target}}개 합성",
+      "singleMoveScore": "단일 이동 ≥ {{target}}점"
+    },
+    "hud": {
+      "movesLeft": "남은 이동",
+      "movesUsed": "사용 이동",
+      "parTarget": "기준 {{par}}회",
+      "goldTarget": "3★ ≤{{gold}}회",
+      "goals": "클리어 목표",
+      "rivalLine": "상대 {{moves}}회",
+      "rivalAhead": "상대 앞서감",
+      "rivalBehind": "추격 중",
+      "retrySameBoard": "같은 보드 재도전",
+      "highLevelDiscardWarn": "고등급 룬 파괴 주의"
+    },
+    "badge": {
+      "none": "시련 클리어",
+      "rivalBreaker": "도장 깨기 성공",
+      "stepMaster": "절약 이동 마스터",
+      "alchemyBurst": "연금 대폭발",
+      "over300": "단일 300 돌파",
+      "chainMage": "연쇄 마도사",
+      "multiExpert": "다중 제거 달인",
+      "zeroDiscard": "무파괴 클리어"
+    }
+  },
+  "badge": {
+    "none": "시련 클리어",
+    "rival_breaker": "도장 깨기 성공",
+    "step_master": "절약 이동 마스터",
+    "alchemy_burst": "연금 대폭발",
+    "over_300": "단일 300 돌파",
+    "chain_mage": "연쇄 마도사",
+    "multi_expert": "다중 제거 달인",
+    "zero_discard": "무파괴 클리어"
+  },
+  "challenge": {
+    "previewTitle": "친구 도전장 미리보기",
+    "verifiedL2": "L2 리플레이 검증 완료",
+    "verifiedL1": "L1 요약 코드",
+    "jumpNoticeTitle": "건너뛰기 도전 모드",
+    "jumpNoticeDesc": "메인 진행에서 아직 해금되지 않은 스테이지입니다. 같은 보드로 대결하고 최고 기록을 저장할 수 있지만 이후 스테이지는 해금되지 않습니다.",
+    "rivalRecord": "상대 기록",
+    "rivalMoves": "클리어 이동",
+    "rivalScore": "달성 점수",
+    "rivalTotalScore": "보너스 포함 총점",
+    "rivalBurst": "최고 단일 이동",
+    "rivalCombo": "최대 콤보",
+    "rhythmTitle": "상대 이동 리듬 (스포일러 없음)",
+    "rhythmLegend": "⬜ 준비 · 🟦 3매치 · 🟩 4매치/C2 · 🟨 5+/C3/200+ · 🟪 Lv4+/350+",
+    "accept": "도전 수락 (동일 보드)",
+    "watchReplay": "상대 리플레이 보기",
+    "watchReplayHintUnlocked": "이미 클리어한 스테이지입니다. 상대의 모든 수를 확인할 수 있습니다.",
+    "watchReplayHintSpoiler": "아직 클리어하지 않은 스테이지입니다. 시청 시 해법이 공개됩니다.",
+    "watchReplayConfirm": "리플레이 보기 확인",
+    "codeLabel": "도전 코드",
+    "errors": {
+      "no_code_found": "유효한 Runic 도전 코드(RN1-R-... 또는 RN1-S-...)를 찾을 수 없습니다.",
+      "invalid_char": "도전 코드에 잘못된 문자가 포함되어 있습니다.",
+      "too_short": "도전 코드가 너무 짧습니다. 누락된 문자가 없는지 확인하세요.",
+      "unsupported_version": "지원하지 않는 도전 코드 버전입니다. 게임을 업데이트하세요.",
+      "outdated_rules": "구버전 규칙(v{{version}}) 코드로 현재 스테이지 규칙과 호환되지 않습니다.",
+      "invalid_stage": "도전 코드의 스테이지 번호가 올바르지 않습니다.",
+      "invalid_move_count": "도전 코드의 이동 횟수가 스테이지 제한을 초과합니다.",
+      "invalid_length": "도전 코드 길이가 비정상적입니다. 잘렸거나 변경되었을 수 있습니다.",
+      "invalid_padding": "코드 끝부분 검증에 실패했습니다. 친구에게 전체 코드를 다시 받아 주세요.",
+      "crc_mismatch": "체크섬(CRC) 불일치: 코드가 누락되었거나 변조되었습니다.",
+      "invalid_action": "리플레이 검증 실패: 잘못된 동작 명령이 포함되어 있습니다.",
+      "invalid_move": "리플레이 검증 실패: {{move}}번째 이동이 보드에서 유효하지 않습니다.",
+      "early_clear": "리플레이 검증 실패: 기록된 이동 수와 실제 클리어 시점이 다릅니다.",
+      "not_cleared": "리플레이 검증 실패: 해당 수순으로 목표를 달성하지 못했습니다.",
+      "unknown": "도전 코드 확인에 실패했습니다. 내용을 확인 후 다시 시도하세요."
+    }
+  },
+  "result": {
+    "clearedTitle": "시련 클리어!",
+    "failedTitle": "이동 횟수 소진",
+    "failedSubtitle": "조금만 더! 같은 보드에서 바로 다시 도전해 보세요.",
+    "newRecord": "신기록",
+    "movesLabel": "클리어 이동",
+    "movesCompare": "기준 {{par}}회 · 3★ ≤ {{gold}}회",
+    "clearScoreLabel": "달성 점수",
+    "totalScoreLabel": "보너스 포함 총점",
+    "moveBonusHint": "달성 {{score}} + 남은 {{left}}회 (+{{bonus}})",
+    "maxSingleMove": "최고 단일 이동",
+    "maxCombo": "최대 콤보",
+    "bigMerges": "대량 제거",
+    "rhythmTitle": "이동 리듬 궤적",
+    "rivalWinTitle": "도장 깨기 성공 · 역도전장 보내기!",
+    "rivalWinDesc": "{{myMoves}}회 ({{myScore}}점)로 상대 {{rivalMoves}}회 ({{rivalScore}}점)를 이겼습니다!",
+    "rivalTieTitle": "완벽한 무승부!",
+    "rivalTieDesc": "상대와 동일한 {{myMoves}}회 · {{myScore}}점. 1회만 줄이거나 점수를 높여 승리하세요!",
+    "rivalLoseMovesTitle": "단 {{diff}}회 차이! 같은 보드 즉시 재도전",
+    "rivalLoseScoreTitle": "이동 동률, 점수 근소 차이! 즉시 재도전",
+    "rivalLoseDesc": "상대 기록: {{rivalMoves}}회 · {{rivalScore}}점",
+    "goalsProgress": "목표 달성 현황",
+    "goalDone": "달성",
+    "goalRemaining": "{{remaining}} 남음",
+    "shareButton": "전적 공유",
+    "previewCard": "카드 보기",
+    "shareChallengeBack": "역도전장 공유",
+    "downloadCard": "전적 카드 저장",
+    "downloadingCard": "저장 중...",
+    "copiedFeedback": "전적과 도전 코드가 복사되었습니다!",
+    "copiedWithCardFeedback": "전적 복사 및 카드 저장 완료",
+    "sharedFeedback": "공유 열림 (카드 + 도전 코드)",
+    "downloadedFeedback": "전적 카드를 저장했습니다!",
+    "shareFailedFeedback": "자동 공유에 실패했습니다. 아래 코드를 직접 복사해 주세요.",
+    "watchRivalReplay": "상대 클리어 리플레이 보기",
+    "retrySameBoard": "같은 보드 재도전",
+    "retryNow": "같은 보드 즉시 재도전",
+    "nextStage": "다음 스테이지",
+    "goHome": "홈으로",
+    "shareCodeLabel": "L2 검증 리플레이 코드",
+    "record": "기록",
+    "baseScore": "기본 점수",
+    "moveBonus": "절약 보너스",
+    "achievementListTitle": "별 & 업적 목록",
+    "starGoalLabel": "시련 목표 달성",
+    "starParLabel": "기준 {{par}}회 이내",
+    "starGoldLabel": "골드 {{gold}}회 이내",
+    "achievedTag": "달성",
+    "movesOverShort": "+{{diff}}회",
+    "honorsUnlockedLabel": "획득 칭호"
+  },
+  "replay": {
+    "badge": "상대 리플레이",
+    "solutionBadge": "3★ 정답 시연",
+    "solutionSwapHint": "{{step}}수: 교환 ({{r1}},{{c1}}) ↔ ({{r2}},{{c2}})",
+    "solutionDiscardHint": "{{step}}수: 외곽 파괴 ({{r}},{{c}})",
+    "stepProgress": "{{current}} / {{total}}수",
+    "pause": "일시정지",
+    "play": "재생",
+    "speed": "{{rate}}x",
+    "exit": "리플레이 종료",
+    "finished": "재생 완료"
   }
 }
