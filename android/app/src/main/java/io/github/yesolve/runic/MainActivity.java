@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
         registerPlugin(StartupAdPlugin.class);
+        registerPlugin(ShareCardPlugin.class);
         super.onCreate(savedInstanceState);
 
         portraitFlipListener = new OrientationEventListener(this, SensorManager.SENSOR_DELAY_NORMAL) {

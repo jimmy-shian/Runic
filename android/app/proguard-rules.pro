@@ -24,6 +24,7 @@
 # App entry points and custom Capacitor plugins
 -keep class io.github.yesolve.runic.MainActivity { *; }
 -keep class io.github.yesolve.runic.StartupAdPlugin { *; }
+-keep class io.github.yesolve.runic.ShareCardPlugin { *; }
 
 # WebView @JavascriptInterface bridge methods
 -keepclassmembers class * {

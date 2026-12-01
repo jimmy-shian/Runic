@@ -11,6 +11,14 @@ export const getRuneImageUrl = (type: RuneType, level: RuneLevel): string => {
   return `${base}runes/${type.toLowerCase()}-lv${level}.png?v=${RUNE_ASSET_VERSION}`;
 };
 
+export const getArtImageUrl = (name: string): string => {
+  let base = import.meta.env?.BASE_URL || '/';
+  if (!base.endsWith('/')) {
+    base += '/';
+  }
+  return `${base}art/${name}?v=${RUNE_ASSET_VERSION}`;
+};
+
 export interface RuneAssetInfo {
   type: RuneType;
   level: RuneLevel;
@@ -59,6 +67,12 @@ const assetCache = new Map<string, { img: HTMLImageElement; status: 'loading' | 
 export const isRuneAssetLoaded = (type: RuneType, level: RuneLevel): boolean => {
   const url = getRuneImageUrl(type, level);
   return assetCache.get(url)?.status === 'loaded';
+};
+
+export const getCachedRuneImage = (type: RuneType, level: RuneLevel): HTMLImageElement | null => {
+  const url = getRuneImageUrl(type, level);
+  const entry = assetCache.get(url);
+  return entry?.status === 'loaded' ? entry.img : null;
 };
 
 export const areAllRuneAssetsLoaded = (): boolean => {
