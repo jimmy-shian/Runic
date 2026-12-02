@@ -1,4 +1,4 @@
-param([string]$VersionCode, [string]$VersionName = '1.1.4', [switch]$SkipInstall, [switch]$ForceInstall)
+param([string]$VersionCode, [string]$VersionName = '2.0.0', [switch]$SkipInstall, [switch]$ForceInstall)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
