@@ -3,7 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { getRuneImageUrl } from '../runeAssets';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Rune, RuneLevel, RuneType } from '../types';
-import { TYPE_CONFIG } from '../constants';
+import { GRID_SIZE, TYPE_CONFIG } from '../constants';
+
+export interface SelectionOverlayPlacement {
+  horizontal: 'left' | 'center' | 'right';
+  vertical: 'top' | 'bottom';
+}
+
+export const getSelectionOverlayPlacement = (
+  cellId: number,
+  gridSize = GRID_SIZE,
+): SelectionOverlayPlacement => {
+  if (cellId < 0 || gridSize <= 0) {
+    return { horizontal: 'center', vertical: 'top' };
+  }
+  const row = Math.floor(cellId / gridSize);
+  const col = cellId % gridSize;
+  const horizontal = col === 0 ? 'left' : col === gridSize - 1 ? 'right' : 'center';
+  const vertical = row === 0 ? 'bottom' : 'top';
+  return { horizontal, vertical };
+};
 
 const fragmentDirections = Array.from({ length: 8 }, (_, index) => ({
   x: Math.cos((index * Math.PI) / 4) * 38,
@@ -169,18 +188,50 @@ export const RunePiece: React.FC<RunePieceProps> = ({
     visibilityClass = isAboutToDelete ? 'opacity-100' : 'opacity-0';
   }
 
-  // 選中指示標籤（乾淨精緻，不遮擋棋盤）
+  const placement = getSelectionOverlayPlacement(cellId);
+  const overlayAnchorClass = `${
+    placement.vertical === 'bottom' ? 'top-full mt-1' : 'bottom-full mb-1'
+  } ${
+    placement.horizontal === 'left'
+      ? 'left-0'
+      : placement.horizontal === 'right'
+        ? 'right-0'
+        : 'inset-x-0 flex justify-center'
+  }`;
+  const overlayAlignClass =
+    placement.horizontal === 'left'
+      ? 'items-start'
+      : placement.horizontal === 'right'
+        ? 'items-end'
+        : 'items-center';
+  const arrowOffsetClass =
+    placement.horizontal === 'left'
+      ? 'ml-2.5'
+      : placement.horizontal === 'right'
+        ? 'mr-2.5'
+        : '';
+
   const selectionOverlay = strictSelected ? (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.85 }}
+      key="selection-overlay"
+      initial={{ opacity: 0, y: placement.vertical === 'bottom' ? -6 : 6, scale: 0.85 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.85 }}
-      className="absolute -top-9 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-[101]"
+      className={`flex flex-col ${overlayAlignClass}`}
     >
-      <div className="bg-[#1e2022]/95 text-[#F4F2EC] text-[11px] font-gameNum font-bold px-2 py-0.5 rounded-[4px] border border-[#414345] shadow-lg whitespace-nowrap">
+      {placement.vertical === 'bottom' && (
+        <div
+          className={`w-2 h-2 bg-[#211B16]/95 border-t border-l border-[#594734] rotate-45 -mb-1 ${arrowOffsetClass}`}
+        />
+      )}
+      <div className="bg-[#211B16]/95 text-[#F3EAD8] text-[11px] font-gameNum font-bold px-2 py-0.5 rounded-[4px] border border-[#594734] shadow-lg whitespace-nowrap">
         Lv.{rune.level}
       </div>
-      <div className="w-2 h-2 bg-[#1e2022]/95 border-b border-r border-[#414345] rotate-45 -mt-1" />
+      {placement.vertical === 'top' && (
+        <div
+          className={`w-2 h-2 bg-[#211B16]/95 border-b border-r border-[#594734] rotate-45 -mt-1 ${arrowOffsetClass}`}
+        />
+      )}
     </motion.div>
   ) : null;
 
@@ -257,7 +308,9 @@ export const RunePiece: React.FC<RunePieceProps> = ({
         className={`w-full h-full flex items-center justify-center select-none ${wrapperZIndex} ${visibilityClass} relative`}
       >
         {renderShape()}
-        <AnimatePresence>{selectionOverlay}</AnimatePresence>
+        <div className={`absolute ${overlayAnchorClass} pointer-events-none z-[101]`}>
+          <AnimatePresence>{selectionOverlay}</AnimatePresence>
+        </div>
         <AnimatePresence>{deletedOverlay}</AnimatePresence>
       </motion.div>
 

@@ -96,16 +96,16 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({
   if (!renderable) {
     if (compact) {
       return (
-        <div className="flex items-center gap-2 font-mono-num text-[10px] text-[#626667]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#414345] animate-pulse" />
+        <div className="flex items-center gap-2 font-mono-num text-[10px] text-[#736654]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#594734] animate-pulse" />
           <span>{t('ads.preparing')}</span>
         </div>
       );
     }
     return (
-      <div className="w-full flex flex-col items-center justify-center gap-2 rounded-lg bg-[#1a1c1e] p-3 min-h-[90px]">
-        <div className="w-3/4 h-2.5 rounded bg-[#292B2D] animate-pulse" />
-        <div className="w-1/2 h-2 rounded bg-[#222426] animate-pulse" />
+      <div className="w-full flex flex-col items-center justify-center gap-2 rounded-lg bg-[#1B1612] p-3 min-h-[90px]">
+        <div className="w-3/4 h-2.5 rounded bg-[#27211B] animate-pulse" />
+        <div className="w-1/2 h-2 rounded bg-[#1E1915] animate-pulse" />
       </div>
     );
   }

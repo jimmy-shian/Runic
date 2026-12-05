@@ -39,10 +39,10 @@ const EvolutionTile: React.FC<EvolutionTileProps> = ({ type, level, state }) => 
         `relative aspect-square w-full rounded-lg border overflow-hidden ` +
         `flex items-center justify-center transition-all duration-300 ` +
         (isCurrent
-          ? 'scale-105 z-10 bg-[#1e2022]'
+          ? 'scale-105 z-10 bg-[#211B16]'
           : isLit
-            ? 'bg-[#1a1c1e]/90 border-[#37393B] opacity-95'
-            : 'bg-[#151617]/75 border-[#292B2D] opacity-45')
+            ? 'bg-[#1B1612]/90 border-[#433629] opacity-95'
+            : 'bg-[#14110E]/75 border-[#27211B] opacity-45')
       }
       style={
         isCurrent
@@ -61,8 +61,8 @@ const EvolutionTile: React.FC<EvolutionTileProps> = ({ type, level, state }) => 
       />
       <span
         className={
-          `absolute bottom-0 right-0 px-1 py-0.5 text-[9px] font-gameNum font-bold leading-none rounded-tl-[4px] bg-[#151617]/90 ` +
-          (isCurrent ? 'text-[#F4F2EC]' : isLit ? 'text-[#BBBDBA]' : 'text-[#626667]')
+          `absolute bottom-0 right-0 px-1 py-0.5 text-[9px] font-gameNum font-bold leading-none rounded-tl-[4px] bg-[#14110E]/90 ` +
+          (isCurrent ? 'text-[#F3EAD8]' : isLit ? 'text-[#CBBFA9]' : 'text-[#736654]')
         }
         style={isCurrent ? { color: solidColor } : undefined}
       >
@@ -114,11 +114,11 @@ export const RuneMarqueeShowcase: React.FC<RuneMarqueeShowcaseProps> = ({
     <div className="w-full flex flex-col items-center gap-5 select-none py-2">
       {/* 頂部：品牌標題 */}
       <div className="flex flex-col items-center gap-1.5 shrink-0">
-        <h2 className="text-xl sm:text-2xl font-gameTitle font-extrabold tracking-widest text-[#F4F2EC]">
+        <h2 className="text-xl sm:text-2xl font-gameTitle font-extrabold tracking-widest text-[#F3EAD8]">
           RUNIC SYNTHESIS
         </h2>
         {activeStep && (
-          <div className="flex items-center gap-1.5 text-[11px] text-[#BBBDBA] tracking-wider">
+          <div className="flex items-center gap-1.5 text-[11px] text-[#CBBFA9] tracking-wider">
             <span
               className="w-1.5 h-1.5 rounded-full transition-colors duration-300"
               style={{ backgroundColor: TYPE_CONFIG[activeStep.type].solidColor }}
@@ -148,22 +148,22 @@ export const RuneMarqueeShowcase: React.FC<RuneMarqueeShowcaseProps> = ({
 
       {/* 底部：單一素材載入進度條 */}
       <div className="w-full max-w-[300px] shrink-0">
-        <div className="flex justify-between items-center text-[10px] font-gameNum text-[#898D8D]">
+        <div className="flex justify-between items-center text-[10px] font-gameNum text-[#9B8D7A]">
           <span>{t('showcase.title')}</span>
-          <span className={ready ? 'text-[#F4F2EC] font-bold' : 'text-[#BBBDBA] font-bold'}>
+          <span className={ready ? 'text-[#F3EAD8] font-bold' : 'text-[#CBBFA9] font-bold'}>
             {ready ? t('showcase.ready') : `${loadedCount}/${totalCount} (${percent}%)`}
           </span>
         </div>
-        <div className="h-1 mt-1.5 rounded-full bg-[#292B2D] overflow-hidden">
+        <div className="h-1 mt-1.5 rounded-full bg-[#27211B] overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#F4F2EC] transition-all duration-300"
+            className="h-full rounded-full bg-[#F3EAD8] transition-all duration-300"
             style={{ width: `${percent}%` }}
           />
         </div>
         {failedCount > 0 && (
           <button
             onClick={onRetry}
-            className="mt-2.5 flex items-center gap-1.5 text-[10px] text-[#F4F2EC] bg-[#1e2022] border border-[#414345] rounded-[4px] px-2.5 py-1 mx-auto hover:bg-[#292B2D] active:scale-95 transition"
+            className="mt-2.5 flex items-center gap-1.5 text-[10px] text-[#F3EAD8] bg-[#211B16] border border-[#594734] rounded-[4px] px-2.5 py-1 mx-auto hover:bg-[#27211B] active:scale-95 transition"
           >
             <RotateCcw className="w-3 h-3" />
             {failedCount} 個素材受阻，點此重試

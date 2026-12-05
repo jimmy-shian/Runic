@@ -36,6 +36,7 @@ export interface RuneMatrixModalProps {
   stickyTypeCellClassName?: string;
   dataCellClassName?: string;
   footerClassName?: string;
+  headerExtra?: React.ReactNode;
   overlay?: React.ReactNode;
 }
 
@@ -54,18 +55,19 @@ export const RuneMatrixModal: React.FC<RuneMatrixModalProps> = ({
   renderDataCell,
   footerHint,
   backdropClassName = 'fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2.5 md:p-4 backdrop-blur-md',
-  cardClassName = 'bg-[#151617] border border-[#343638] rounded-xl w-full max-w-2xl shadow-2xl relative max-h-[90vh] flex flex-col overflow-hidden text-[#F4F2EC]',
-  headerClassName = 'flex justify-between items-center p-4 md:p-5 border-b border-[#343638] shrink-0 bg-[#151617] z-30',
+  cardClassName = 'bg-[#14110E] border border-[#3D3126] rounded-xl w-full max-w-2xl shadow-2xl relative max-h-[90vh] flex flex-col overflow-hidden text-[#F3EAD8]',
+  headerClassName = 'flex justify-between items-center p-4 md:p-5 border-b border-[#3D3126] shrink-0 bg-[#14110E] z-30',
   contentClassName = 'flex-1 overflow-y-auto custom-scrollbar p-4 md:p-5',
-  closeButtonClassName = 'p-1.5 rounded-[5px] bg-[#1e2022] hover:bg-[#292B2D] border border-[#343638] text-[#BBBDBA] hover:text-[#F4F2EC] transition',
+  closeButtonClassName = 'p-1.5 rounded-[5px] bg-[#211B16] hover:bg-[#27211B] border border-[#3D3126] text-[#CBBFA9] hover:text-[#F3EAD8] transition',
   tableMinWidthClassName = 'min-w-[300px]',
-  headerRowClassName = 'border-b border-[#343638]',
-  firstColumnHeaderClassName = 'p-2 md:p-3 text-center text-[#898D8D] text-xs tracking-wider whitespace-nowrap sticky left-0 z-20 bg-[#151617] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.6)]',
+  headerRowClassName = 'border-b border-[#3D3126]',
+  firstColumnHeaderClassName = 'p-2 md:p-3 text-center text-[#9B8D7A] text-xs tracking-wider whitespace-nowrap sticky left-0 z-20 bg-[#14110E] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.6)]',
   levelHeaderCellClassName = 'p-2 md:p-3 text-center whitespace-nowrap min-w-[50px]',
-  tbodyClassName = 'divide-y divide-[#292B2D]',
-  stickyTypeCellClassName = 'p-2 md:p-3 whitespace-nowrap sticky left-0 z-10 bg-[#151617] group-hover:bg-[#1e2022] transition-colors shadow-[2px_0_5px_-2px_rgba(0,0,0,0.6)] border-r border-[#292B2D]',
+  tbodyClassName = 'divide-y divide-[#27211B]',
+  stickyTypeCellClassName = 'p-2 md:p-3 whitespace-nowrap sticky left-0 z-10 bg-[#14110E] group-hover:bg-[#211B16] transition-colors shadow-[2px_0_5px_-2px_rgba(0,0,0,0.6)] border-r border-[#27211B]',
   dataCellClassName = 'p-2 md:p-3 text-center whitespace-nowrap',
-  footerClassName = 'mt-5 text-center text-xs text-[#898D8D] leading-relaxed',
+  footerClassName = 'mt-5 text-center text-xs text-[#9B8D7A] leading-relaxed',
+  headerExtra,
   overlay,
 }) => {
   if (!isOpen) return null;
@@ -90,19 +92,22 @@ export const RuneMatrixModal: React.FC<RuneMatrixModalProps> = ({
       >
         {/* Header */}
         <div className={headerClassName}>
-          <h2 className="text-lg md:text-xl font-gameSerif font-bold flex items-center gap-2.5 text-[#F4F2EC]">
+          <h2 className="text-lg md:text-xl font-gameSerif font-bold flex items-center gap-2.5 text-[#F3EAD8]">
             {icon}
-            <span className={titleGradientClassName ? `bg-clip-text text-transparent bg-gradient-to-r ${titleGradientClassName}` : 'text-[#F4F2EC]'}>
+            <span className={titleGradientClassName ? `bg-clip-text text-transparent bg-gradient-to-r ${titleGradientClassName}` : 'text-[#F3EAD8]'}>
               {title}
             </span>
           </h2>
-          <button
-            onClick={onClose}
-            className={closeButtonClassName}
-            title={closeTitle}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {headerExtra}
+            <button
+              onClick={onClose}
+              className={closeButtonClassName}
+              title={closeTitle}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Content Container */}
@@ -124,7 +129,7 @@ export const RuneMatrixModal: React.FC<RuneMatrixModalProps> = ({
               </thead>
               <tbody className={tbodyClassName}>
                 {runeTypes.map((type) => (
-                  <tr key={type} className="group hover:bg-[#1e2022]/60 transition-colors">
+                  <tr key={type} className="group hover:bg-[#211B16]/60 transition-colors">
                     {/* Sticky First Column */}
                     <td className={stickyTypeCellClassName}>
                       {renderTypeCell(type)}

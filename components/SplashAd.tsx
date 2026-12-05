@@ -110,7 +110,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[999999] pointer-events-auto flex flex-col items-center bg-[#151617] px-2 sm:px-4 select-none overflow-y-auto overflow-x-hidden no-scrollbar text-[#F4F2EC]"
+      className="fixed inset-0 z-[999999] pointer-events-auto flex flex-col items-center bg-[#14110E] px-2 sm:px-4 select-none overflow-y-auto overflow-x-hidden no-scrollbar text-[#F3EAD8]"
       style={{
         // 上下方導覽列區預留：以系統 safe-area 為底再加基本內距，中央內容不得吃掉此區
         paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)',
@@ -143,17 +143,17 @@ export const SplashAd: React.FC<SplashAdProps> = ({
             background: `radial-gradient(circle at 50% 34%, ${activeColor}1c 0%, rgba(21, 22, 23, 0) 62%)`,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#151617]/85 via-[#151617]/40 to-[#151617]/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#14110E]/85 via-[#14110E]/40 to-[#14110E]/95" />
       </div>
 
       {/* 頂部倒數欄（shrink-0：永不被壓縮） */}
       <div className="w-full max-w-[440px] shrink-0 flex items-center justify-end pt-1 pb-2 relative z-10">
         <div
           onClick={handleBackdoorClick}
-          className="cursor-default flex items-center gap-2 px-3 py-1 rounded-full bg-[#1e2022]/90 border border-[#343638] text-xs font-gameNum tracking-wider shadow"
+          className="cursor-default flex items-center gap-2 px-3 py-1 rounded-full bg-[#211B16]/90 border border-[#3D3126] text-xs font-gameNum tracking-wider shadow"
         >
-          <span className="text-[#898D8D] text-[10px]">{t('splash.countdown')}</span>
-          <span className="text-[#F4F2EC] font-bold">{countdown}s</span>
+          <span className="text-[#9B8D7A] text-[10px]">{t('splash.countdown')}</span>
+          <span className="text-[#F3EAD8] font-bold">{countdown}s</span>
         </div>
       </div>
 
@@ -170,15 +170,15 @@ export const SplashAd: React.FC<SplashAdProps> = ({
       </div>
 
       {/* 底部：贊助廣告卡片（統一新版深黑極簡風格；shrink-0：永不被壓縮） */}
-      <div className="w-full max-w-[440px] shrink-0 rounded-xl bg-[#1a1c1e] border border-[#343638] shadow-xl overflow-hidden mb-2 relative z-10">
+      <div className="w-full max-w-[440px] shrink-0 rounded-xl bg-[#1B1612] border border-[#3D3126] shadow-xl overflow-hidden mb-2 relative z-10">
         <div
           onClick={handleBackdoorClick}
-          className="flex items-center justify-between px-3.5 py-2 border-b border-[#292B2D] bg-[#151617]/80 text-xs cursor-default"
+          className="flex items-center justify-between px-3.5 py-2 border-b border-[#27211B] bg-[#14110E]/80 text-xs cursor-default"
         >
-          <span className="font-medium text-[#BBBDBA] tracking-wide">
+          <span className="font-medium text-[#CBBFA9] tracking-wide">
             贊助內容
           </span>
-          <span className="text-[10px] text-[#626667] font-gameNum tracking-wider">
+          <span className="text-[10px] text-[#736654] font-gameNum tracking-wider">
             SPONSORED
           </span>
         </div>
@@ -186,7 +186,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
         <div className="p-1.5 sm:p-2.5">
           <div
             ref={adSlotRef}
-            className="w-full rounded-lg bg-[#121314]"
+            className="w-full rounded-lg bg-[#15110D]"
             style={{ minHeight: `${slotHeight}px` }}
           >
             <AdSenseSlot slotKey="splash" fixed fixedHeight={slotHeight} />
@@ -194,7 +194,7 @@ export const SplashAd: React.FC<SplashAdProps> = ({
         </div>
       </div>
 
-      <div className="shrink-0 font-gameNum text-[10px] tracking-[0.25em] text-[#626667] pb-1 relative z-10">
+      <div className="shrink-0 font-gameNum text-[10px] tracking-[0.25em] text-[#736654] pb-1 relative z-10">
         YESOLVE STUDIO
       </div>
     </div>

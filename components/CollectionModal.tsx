@@ -1,16 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RuneImage } from './RunePiece';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, X, Sparkles, Award } from 'lucide-react';
 import { RuneLevel, RuneType } from '../types';
-import { TYPE_CONFIG, SCORE_TABLE, LV5_BONUS_SCORE } from '../constants';
+import { TYPE_CONFIG, SCORE_TABLE, LV5_BONUS_SCORE, LV5_BLAST_BASE_SCORE } from '../constants';
 import { RuneMatrixModal } from './RuneMatrixModal';
 
 interface CollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
   collection: Record<RuneType, Record<RuneLevel, number>>;
+  runStats?: Record<RuneType, Record<RuneLevel, number>>;
 }
 
 const TYPE_KEYS: Record<RuneType, string> = {
@@ -29,9 +30,23 @@ const LEVEL_KEYS: Record<RuneLevel, string> = {
   [RuneLevel.Blade]: 'blade',
 };
 
-export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClose, collection }) => {
+export const CollectionModal: React.FC<CollectionModalProps> = ({
+  isOpen,
+  onClose,
+  collection,
+  runStats,
+}) => {
   const { t } = useTranslation();
   const [previewRune, setPreviewRune] = useState<{ type: RuneType; level: RuneLevel } | null>(null);
+  const [activeTab, setActiveTab] = useState<'all' | 'run'>('all');
+
+  useEffect(() => {
+    if (!isOpen || !runStats) {
+      setActiveTab('all');
+    }
+  }, [isOpen, runStats]);
+
+  const activeMatrix = activeTab === 'run' && runStats ? runStats : collection;
 
   const previewOverlay = (
     /* 符文展開大圖 Lightbox 彈窗 */
@@ -40,8 +55,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
         const pType = previewRune.type;
         const pLevel = previewRune.level;
         const pTypeConfig = TYPE_CONFIG[pType];
-        const count = collection[pType]?.[pLevel] || 0;
-        // Lv1（元質精粹）是恆常存在於棋盤的基礎元素：一律以實體色顯示，不視為鎖定
+        const count = activeMatrix[pType]?.[pLevel] || 0;
         const isUnlocked = count > 0 || pLevel === RuneLevel.Drop;
         const typeNameZh = t(`collection.types.${TYPE_KEYS[pType]}`);
         const levelNameZh = t(`collection.levels.${LEVEL_KEYS[pLevel]}`);
@@ -62,7 +76,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.92, y: 14 }}
               transition={{ duration: 0.18 }}
-              className="bg-[#151617] border border-[#343638] rounded-xl max-w-md w-full p-5 shadow-2xl relative flex flex-col items-center text-center overflow-hidden text-[#F4F2EC]"
+              className="bg-[#14110E] border border-[#3D3126] rounded-xl max-w-md w-full p-5 shadow-2xl relative flex flex-col items-center text-center overflow-hidden text-[#F3EAD8]"
               onClick={e => e.stopPropagation()}
             >
               {/* 頂部微弱光暈背景 */}
@@ -74,7 +88,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
               {/* 關閉按鈕 */}
               <button
                 onClick={() => setPreviewRune(null)}
-                className="absolute top-3.5 right-3.5 p-1.5 rounded-[5px] bg-[#1e2022] border border-[#343638] text-[#BBBDBA] hover:text-[#F4F2EC] hover:bg-[#292B2D] transition"
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-[5px] bg-[#211B16] border border-[#3D3126] text-[#CBBFA9] hover:text-[#F3EAD8] hover:bg-[#27211B] transition"
                 title={t('collection.closeImage')}
               >
                 <X className="w-4 h-4" />
@@ -85,48 +99,56 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
                 <div
                   className={`w-48 h-48 md:w-56 md:h-56 rounded-xl flex items-center justify-center p-3 border transition-all ${
                     isUnlocked
-                      ? 'border-[#414345] bg-[#1e2022] shadow-lg'
-                      : 'border-[#292B2D] bg-[#1a1c1e] grayscale opacity-40'
+                      ? 'border-[#594734] bg-[#211B16] shadow-lg'
+                      : 'border-[#27211B] bg-[#1B1612] grayscale opacity-40'
                   }`}
                 >
                   <RuneImage type={pType} level={pLevel} className="w-full h-full object-contain filter drop-shadow-xl" />
                 </div>
                 {isUnlocked && (
-                  <div className="absolute -bottom-2 bg-[#F4F2EC] text-[#151617] text-xs font-gameNum font-bold px-3 py-0.5 rounded-[4px] shadow-md tracking-wider">
+                  <div className="absolute -bottom-2 bg-[#F3EAD8] text-[#14110E] text-xs font-gameNum font-bold px-3 py-0.5 rounded-[4px] shadow-md tracking-wider">
                     Lv.{pLevel}
                   </div>
                 )}
               </div>
 
               {/* 符文名稱 */}
-              <h3 className="text-xl font-gameSerif font-bold text-[#F4F2EC] mb-1 flex items-center gap-1.5">
+              <h3 className="text-xl font-gameSerif font-bold text-[#F3EAD8] mb-1 flex items-center gap-1.5">
                 <span>{typeNameZh} · {levelNameZh}</span>
-                {pLevel === RuneLevel.Blade && <Sparkles className="w-4 h-4 text-[#BBBDBA]" />}
+                {pLevel === RuneLevel.Blade && <Sparkles className="w-4 h-4 text-[#CBBFA9]" />}
               </h3>
 
               {/* 等級與解鎖狀態標籤 */}
               <div className="flex flex-wrap items-center justify-center gap-2 mb-4 mt-1">
-                <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium border border-[#37393B] text-[#BBBDBA] bg-[#1e2022]">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium border border-[#433629] text-[#CBBFA9] bg-[#211B16]">
                   {t('collection.typeAttr', { name: typeNameZh })}
                 </span>
                 {isUnlocked ? (
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium bg-[#1e2022] text-[#F4F2EC] border border-[#414345] flex items-center gap-1">
-                    <Award className="w-3 h-3 text-[#BBBDBA]" /> {pLevel === RuneLevel.Drop ? t('collection.basic') : t('collection.unlocked', { count })}
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium bg-[#211B16] text-[#F3EAD8] border border-[#594734] flex items-center gap-1">
+                    <Award className="w-3 h-3 text-[#CBBFA9]" /> {pLevel === RuneLevel.Drop ? t('collection.basic') : t('collection.unlocked', { count })}
                   </span>
                 ) : (
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium bg-[#1a1c1e] text-[#626667] border border-[#292B2D]">
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-[4px] font-medium bg-[#1B1612] text-[#736654] border border-[#27211B]">
                     {t('collection.locked')}
                   </span>
                 )}
               </div>
 
               {/* 描述與效果說明 */}
-              <div className="w-full bg-[#1a1c1e] rounded-lg p-3.5 border border-[#343638] text-left text-xs text-[#BBBDBA] leading-relaxed mb-4">
-                <p className="mb-2 text-[#F4F2EC]">{descZh}</p>
-                <div className="text-[11px] text-[#898D8D] border-t border-[#292B2D] pt-2 flex flex-wrap justify-between gap-2 font-mono-num">
-                  <span>{t('collection.scorePerGem', { score: SCORE_TABLE[pLevel] })}</span>
-                  {pLevel === RuneLevel.Blade && (
-                    <span className="text-[#F4F2EC] font-bold">{t('collection.artifactBonus', { score: LV5_BONUS_SCORE })}</span>
+              <div className="w-full bg-[#1B1612] rounded-lg p-3.5 border border-[#3D3126] text-left text-xs text-[#CBBFA9] leading-relaxed mb-4">
+                <p className="mb-2 text-[#F3EAD8]">{descZh}</p>
+                <div className="text-[11px] text-[#9B8D7A] border-t border-[#27211B] pt-2 flex flex-wrap justify-between gap-2 font-mono-num">
+                  {pLevel === RuneLevel.Blade ? (
+                    <>
+                      <span className="text-[#EBD5A7] font-bold">
+                        {t('collection.blastBase', { score: LV5_BLAST_BASE_SCORE })}
+                      </span>
+                      <span className="text-[#F3EAD8] font-bold">
+                        {t('collection.artifactBonus', { score: LV5_BONUS_SCORE })}
+                      </span>
+                    </>
+                  ) : (
+                    <span>{t('collection.scorePerGem', { score: SCORE_TABLE[pLevel] })}</span>
                   )}
                 </div>
               </div>
@@ -134,7 +156,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
               {/* 關閉按鈕 */}
               <button
                 onClick={() => setPreviewRune(null)}
-                className="w-full h-10 rounded-[5px] bg-[#F4F2EC] hover:bg-white text-[#151617] font-bold text-sm transition"
+                className="w-full h-10 rounded-[5px] bg-[#F3EAD8] hover:bg-white text-[#14110E] font-bold text-sm transition"
               >
                 {t('collection.closePreview')}
               </button>
@@ -145,20 +167,48 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
     </AnimatePresence>
   );
 
+  const tabSwitcher = runStats ? (
+    <div className="inline-flex items-center rounded-[5px] bg-[#211B16] border border-[#3D3126] p-0.5 text-xs">
+      <button
+        type="button"
+        onClick={() => setActiveTab('all')}
+        className={`px-2.5 py-1 rounded-[4px] font-medium transition whitespace-nowrap ${
+          activeTab === 'all'
+            ? 'bg-[#F3EAD8] text-[#14110E]'
+            : 'text-[#9B8D7A] hover:text-[#F3EAD8]'
+        }`}
+      >
+        {t('collection.tabAll', { defaultValue: '累計' })}
+      </button>
+      <button
+        type="button"
+        onClick={() => setActiveTab('run')}
+        className={`px-2.5 py-1 rounded-[4px] font-medium transition whitespace-nowrap ${
+          activeTab === 'run'
+            ? 'bg-[#F3EAD8] text-[#14110E]'
+            : 'text-[#9B8D7A] hover:text-[#F3EAD8]'
+        }`}
+      >
+        {t('collection.tabRun', { defaultValue: '本局' })}
+      </button>
+    </div>
+  ) : null;
+
   return (
     <RuneMatrixModal
       isOpen={isOpen}
       onClose={onClose}
       title={t('collection.title')}
       titleGradientClassName=""
-      icon={<BookOpen className="text-[#BBBDBA] w-5 h-5" />}
+      icon={<BookOpen className="text-[#CBBFA9] w-5 h-5" />}
+      headerExtra={tabSwitcher}
       closeTitle={t('common.close')}
       firstColumnHeader={t('collection.element')}
       tableMinWidthClassName="min-w-[320px]"
       levelHeaderCellClassName="p-2.5 md:p-3 text-center whitespace-nowrap min-w-[64px] md:min-w-[84px]"
       dataCellClassName="p-2 md:p-3 text-center whitespace-nowrap align-middle"
       renderLevelHeader={(lvl) => (
-        <div className="text-[#BBBDBA] text-xs font-gameNum font-bold">
+        <div className="text-[#CBBFA9] text-xs font-gameNum font-bold">
           Lv.{lvl}
         </div>
       )}
@@ -169,7 +219,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
             <div
               onClick={() => setPreviewRune({ type, level: RuneLevel.Drop })}
               title={t('collection.tapExpand')}
-              className="p-1.5 md:p-2 rounded-lg cursor-pointer select-none transition-all duration-200 transform hover:scale-105 active:scale-95 bg-[#1e2022] border border-[#343638] hover:border-[#626667] flex items-center justify-center"
+              className="p-1.5 md:p-2 rounded-lg cursor-pointer select-none transition-all duration-200 transform hover:scale-105 active:scale-95 bg-[#211B16] border border-[#3D3126] hover:border-[#736654] flex items-center justify-center"
             >
               <span className="block w-7 h-7 md:w-8 md:h-8"><RuneImage type={type} level={RuneLevel.Drop} /></span>
             </div>
@@ -177,7 +227,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
         );
       }}
       renderDataCell={(type, lvl) => {
-        const unlockedCount = collection[type]?.[lvl] || 0;
+        const unlockedCount = activeMatrix[type]?.[lvl] || 0;
         const isUnlocked = unlockedCount > 0;
         return (
           <div
@@ -189,8 +239,8 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
               className={`
                 w-11 h-11 md:w-13 md:h-13 rounded-lg flex items-center justify-center border transition-all duration-200 transform group-hover/item:scale-105 active:scale-95
                 ${isUnlocked
-                  ? 'bg-[#1e2022] border-[#414345] shadow-md hover:border-[#F4F2EC]'
-                  : 'bg-[#1a1c1e] border-[#292B2D] grayscale opacity-35 hover:opacity-60'
+                  ? 'bg-[#211B16] border-[#594734] shadow-md hover:border-[#F3EAD8]'
+                  : 'bg-[#1B1612] border-[#27211B] grayscale opacity-35 hover:opacity-60'
                 }
               `}
             >
@@ -201,14 +251,14 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({ isOpen, onClos
 
             {/* Count Badge */}
             {isUnlocked && (
-              <div className="absolute -top-1.5 -right-1.5 bg-[#151617] border border-[#414345] text-[10px] text-[#F4F2EC] px-1.5 py-0.2 rounded-full font-gameNum font-bold shadow-md z-10">
+              <div className="absolute -top-1.5 -right-1.5 bg-[#14110E] border border-[#594734] text-[10px] text-[#F3EAD8] px-1.5 py-0.2 rounded-full font-gameNum font-bold shadow-md z-10">
                 {unlockedCount}
               </div>
             )}
           </div>
         );
       }}
-      footerHint={`* ${t('collection.unlockHint')}`}
+      footerHint={`* ${activeTab === 'run' ? t('stats.hint') : t('collection.unlockHint')}`}
       overlay={previewOverlay}
     />
   );

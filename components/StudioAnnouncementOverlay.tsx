@@ -84,8 +84,8 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        background: '#151617',
-        color: '#F4F2EC',
+        background: '#14110E',
+        color: '#F3EAD8',
         padding:
           'calc(env(safe-area-inset-top, 0px) + 18px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(20px, env(safe-area-inset-left, 0px))',
       }}
@@ -97,9 +97,9 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
             display: 'inline-block',
             padding: '5px 11px',
             borderRadius: 6,
-            background: '#1e2022',
-            border: '1px solid #343638',
-            color: '#F4F2EC',
+            background: '#211B16',
+            border: '1px solid #3D3126',
+            color: '#F3EAD8',
             fontSize: 12,
             fontWeight: 700,
           }}
@@ -115,9 +115,9 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
               width: 34,
               height: 34,
               borderRadius: 6,
-              border: '1px solid #343638',
-              background: '#1e2022',
-              color: '#BBBDBA',
+              border: '1px solid #3D3126',
+              background: '#211B16',
+              color: '#CBBFA9',
               fontSize: 14,
               fontWeight: 700,
               cursor: 'pointer',
@@ -133,8 +133,8 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
           width: '100%',
           maxWidth: 460,
           margin: '0 auto',
-          background: '#1a1c1e',
-          border: '1px solid #343638',
+          background: '#1B1612',
+          border: '1px solid #3D3126',
           borderRadius: 12,
           padding: 22,
           boxShadow: '0 20px 48px rgba(0,0,0,0.65)',
@@ -143,7 +143,7 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
         <style>{RICH_STYLE_CSS}</style>
         {announcement.title && (
           <h2
-            style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.35, color: '#F4F2EC' }}
+            style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.35, color: '#F3EAD8' }}
             dangerouslySetInnerHTML={{ __html: renderRichTitleHtml(announcement.title) }}
           />
         )}
@@ -156,7 +156,7 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
               overflowY: 'auto',
               fontSize: 15,
               lineHeight: 1.65,
-              color: '#BBBDBA',
+              color: '#CBBFA9',
             }}
             dangerouslySetInnerHTML={{ __html: renderRichAnnouncementHtml(announcement.message) }}
           />
@@ -171,8 +171,8 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
                 minHeight: 46,
                 borderRadius: 6,
                 border: 0,
-                background: '#F4F2EC',
-                color: '#151617',
+                background: '#F3EAD8',
+                color: '#14110E',
                 fontSize: 15,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -190,9 +190,9 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
                 width: '100%',
                 minHeight: 46,
                 borderRadius: 6,
-                border: hasCta ? '1px solid #343638' : 0,
-                background: hasCta ? '#1e2022' : '#F4F2EC',
-                color: hasCta ? '#F4F2EC' : '#151617',
+                border: hasCta ? '1px solid #3D3126' : 0,
+                background: hasCta ? '#211B16' : '#F3EAD8',
+                color: hasCta ? '#F3EAD8' : '#14110E',
                 fontSize: hasCta ? 14 : 15,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -210,7 +210,7 @@ export const StudioAnnouncementOverlay: React.FC<Props> = ({
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.18em',
-          color: '#626667',
+          color: '#736654',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
         }}
       >

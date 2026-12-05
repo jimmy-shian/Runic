@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  BarChart3,
   BookOpen,
   HelpCircle,
   Maximize2,
@@ -20,7 +19,6 @@ export interface UnifiedMenuProps {
   soundEnabled: boolean;
   hideReshuffle?: boolean;
   onOpenCollection: () => void;
-  onOpenStats: () => void;
   onOpenHelp: () => void;
   onToggleSound: () => void;
   onReset?: () => void;
@@ -33,7 +31,7 @@ export interface UnifiedMenuProps {
 
 /**
  * 主頁與遊戲盤面共用的統一選單項目清單：
- * - 視覺全面對齊新版深黑極簡風格（#1e2022 / #292B2D / #343638 / #F4F2EC）
+ * - 視覺全面對齊新版深黑極簡風格（#211B16 / #27211B / #3D3126 / #F3EAD8）
  * - 合併取捨：移除與頂部 HUD 重複的「回首頁」，統一音效／符文圖鑑／煉金手札／操作說明，
  *   局內模式才在上方顯示「重新開始」「戰術重洗（無盡）」「全螢幕／退出」。
  */
@@ -43,7 +41,6 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
   soundEnabled,
   hideReshuffle = false,
   onOpenCollection,
-  onOpenStats,
   onOpenHelp,
   onToggleSound,
   onReset,
@@ -61,7 +58,7 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
   };
 
   const itemClass =
-    'w-full text-left px-2.5 py-2 rounded-[4px] hover:bg-[#292B2D] text-[#BBBDBA] hover:text-[#F4F2EC] transition flex items-center justify-between gap-2 text-xs whitespace-nowrap active:scale-[0.98]';
+    'w-full text-left px-2.5 py-2 rounded-[4px] hover:bg-[#27211B] text-[#CBBFA9] hover:text-[#F3EAD8] transition flex items-center justify-between gap-2 text-xs whitespace-nowrap active:scale-[0.98]';
 
   const hasGameActions =
     inGame && Boolean(onReset || (!hideReshuffle && onReshuffle) || onToggleFullscreen);
@@ -74,10 +71,10 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
             <button
               type="button"
               onClick={() => runAction(onReset)}
-              className="w-full text-left px-2.5 py-2 rounded-[4px] hover:bg-[#292B2D] text-[#F4F2EC] transition flex items-center justify-between gap-2 text-xs font-medium whitespace-nowrap active:scale-[0.98]"
+              className="w-full text-left px-2.5 py-2 rounded-[4px] hover:bg-[#27211B] text-[#F3EAD8] transition flex items-center justify-between gap-2 text-xs font-medium whitespace-nowrap active:scale-[0.98]"
             >
               <span className="flex items-center gap-2">
-                <RotateCcw className="w-3.5 h-3.5 text-[#BBBDBA] shrink-0" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#CBBFA9] shrink-0" />
                 <span>{t('common.restart', { defaultValue: '重新開始' })}</span>
               </span>
             </button>
@@ -90,7 +87,7 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
               className={itemClass}
             >
               <span className="flex items-center gap-2">
-                <Shuffle className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+                <Shuffle className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
                 <span>{t('menu.reshuffle', { defaultValue: '戰術重洗' })}</span>
               </span>
             </button>
@@ -104,9 +101,9 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 {isFullscreen ? (
-                  <Minimize2 className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+                  <Minimize2 className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
                 ) : (
-                  <Maximize2 className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+                  <Maximize2 className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
                 )}
                 <span>
                   {isFullscreen
@@ -117,7 +114,7 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
             </button>
           )}
 
-          <div className="w-full h-[1px] bg-[#343638] my-1" />
+          <div className="w-full h-[1px] bg-[#3D3126] my-1" />
         </>
       )}
 
@@ -130,13 +127,13 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
       >
         <span className="flex items-center gap-2">
           {soundEnabled ? (
-            <Volume2 className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+            <Volume2 className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
           ) : (
-            <VolumeX className="w-3.5 h-3.5 text-[#626667] shrink-0" />
+            <VolumeX className="w-3.5 h-3.5 text-[#736654] shrink-0" />
           )}
           <span>{t('menu.sound', { defaultValue: '音效' })}</span>
         </span>
-        <span className="font-mono-num text-[10px] text-[#898D8D]">
+        <span className="font-mono-num text-[10px] text-[#9B8D7A]">
           {soundEnabled
             ? t('common.on', { defaultValue: '開' })
             : t('common.off', { defaultValue: '關' })}
@@ -149,19 +146,8 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
         className={itemClass}
       >
         <span className="flex items-center gap-2">
-          <BookOpen className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+          <BookOpen className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
           <span>{t('menu.collection', { defaultValue: '符文圖鑑' })}</span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => runAction(onOpenStats)}
-        className={itemClass}
-      >
-        <span className="flex items-center gap-2">
-          <BarChart3 className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
-          <span>{t('menu.alchemy', { defaultValue: '煉金手札' })}</span>
         </span>
       </button>
 
@@ -171,7 +157,7 @@ export const UnifiedMenuItems: React.FC<UnifiedMenuProps> = ({
         className={itemClass}
       >
         <span className="flex items-center gap-2">
-          <HelpCircle className="w-3.5 h-3.5 text-[#898D8D] shrink-0" />
+          <HelpCircle className="w-3.5 h-3.5 text-[#9B8D7A] shrink-0" />
           <span>{t('menu.howto', { defaultValue: '操作說明' })}</span>
         </span>
       </button>
@@ -220,8 +206,8 @@ export const UnifiedMenuDropdown: React.FC<UnifiedMenuDropdownProps> = ({
         }}
         className={`rounded-[4px] border transition shrink-0 whitespace-nowrap active:scale-95 ${
           open
-            ? 'bg-[#292B2D] border-[#414345] text-[#F4F2EC]'
-            : 'bg-[#1e2022] hover:bg-[#292B2D] border-[#343638] text-[#BBBDBA] hover:text-[#F4F2EC]'
+            ? 'bg-[#27211B] border-[#594734] text-[#F3EAD8]'
+            : 'bg-[#211B16] hover:bg-[#27211B] border-[#3D3126] text-[#CBBFA9] hover:text-[#F3EAD8]'
         } ${compact ? 'text-[11px] px-2 py-1' : 'text-xs px-2.5 py-1 tracking-wider'}`}
       >
         {label}
@@ -233,7 +219,7 @@ export const UnifiedMenuDropdown: React.FC<UnifiedMenuDropdownProps> = ({
             className="fixed inset-0 z-[190]"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 top-full mt-1.5 z-[200] w-44 bg-[#1e2022] border border-[#343638] rounded-md shadow-2xl p-1.5">
+          <div className="absolute right-0 top-full mt-1.5 z-[200] w-44 bg-[#211B16] border border-[#3D3126] rounded-md shadow-2xl p-1.5">
             <UnifiedMenuItems
               {...menuProps}
               playSound={playSound}
@@ -251,7 +237,6 @@ export interface ActionButtonsProps {
   isFullscreen: boolean;
   soundEnabled: boolean;
   onOpenCollection: () => void;
-  onOpenStats: () => void;
   onReshuffle?: () => void;
   onReset: () => void;
   onOpenHelp: () => void;
@@ -268,7 +253,6 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   isFullscreen,
   soundEnabled,
   onOpenCollection,
-  onOpenStats,
   onReshuffle,
   onReset,
   onOpenHelp,
@@ -279,14 +263,13 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
 }) => {
   if (isMobile) {
     return (
-      <div className="w-full rounded-md bg-[#1a1c1e] border border-[#343638] p-1.5">
+      <div className="w-full rounded-md bg-[#1B1612] border border-[#3D3126] p-1.5">
         <UnifiedMenuItems
           inGame={true}
           isFullscreen={isFullscreen}
           soundEnabled={soundEnabled}
           hideReshuffle={hideReshuffle}
           onOpenCollection={onOpenCollection}
-          onOpenStats={onOpenStats}
           onReshuffle={onReshuffle}
           onReset={onReset}
           onOpenHelp={onOpenHelp}
@@ -305,7 +288,6 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
       soundEnabled={soundEnabled}
       hideReshuffle={hideReshuffle}
       onOpenCollection={onOpenCollection}
-      onOpenStats={onOpenStats}
       onReshuffle={onReshuffle}
       onReset={onReset}
       onOpenHelp={onOpenHelp}

@@ -64,10 +64,10 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
   const percent = Math.round((loadedCount / totalCount) * 100);
 
   return (
-    <div className="w-full flex flex-col items-center justify-between py-6 px-4 select-none min-h-[380px] text-[#F4F2EC]">
+    <div className="w-full flex flex-col items-center justify-between py-6 px-4 select-none min-h-[380px] text-[#F3EAD8]">
       {/* 頂部：品牌與當前元素凝聚 */}
       <div className="flex flex-col items-center gap-1">
-        <h2 className="text-xl md:text-2xl font-gameTitle font-extrabold tracking-widest text-[#F4F2EC]">
+        <h2 className="text-xl md:text-2xl font-gameTitle font-extrabold tracking-widest text-[#F3EAD8]">
           RUNIC SYNTHESIS
         </h2>
         <div className="flex items-center gap-2 mt-1">
@@ -75,7 +75,7 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
             className="w-2 h-2 rounded-full animate-pulse"
             style={{ backgroundColor: typeConfig.solidColor }}
           />
-          <span className="text-xs font-medium text-[#BBBDBA] tracking-widest">
+          <span className="text-xs font-medium text-[#CBBFA9] tracking-widest">
             正在凝聚{elementName}
           </span>
         </div>
@@ -128,15 +128,15 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
         </AnimatePresence>
 
         {/* 底部浮動階級標籤 */}
-        <div className="absolute -bottom-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1e2022]/95 border border-[#343638] shadow-lg backdrop-blur-md z-20">
+        <div className="absolute -bottom-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#211B16]/95 border border-[#3D3126] shadow-lg backdrop-blur-md z-20">
           <span
             className="font-gameNum text-xs font-bold"
             style={{ color: typeConfig.solidColor }}
           >
             Lv.{currentLevel}
           </span>
-          <span className="w-1 h-1 rounded-full bg-[#626667]" />
-          <span className="text-[11px] text-[#BBBDBA] font-medium">
+          <span className="w-1 h-1 rounded-full bg-[#736654]" />
+          <span className="text-[11px] text-[#CBBFA9] font-medium">
             {levelTitle}
           </span>
         </div>
@@ -144,15 +144,15 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
 
       {/* 底部：真實載入進度與狀態 */}
       <div className="w-full max-w-xs flex flex-col items-center gap-2">
-        <div className="w-full flex justify-between items-center text-xs text-[#898D8D] font-gameNum">
+        <div className="w-full flex justify-between items-center text-xs text-[#9B8D7A] font-gameNum">
           <span>{t('loader.progress')}</span>
-          <span className="text-[#F4F2EC] font-bold">{loadedCount} / {totalCount} ({percent}%)</span>
+          <span className="text-[#F3EAD8] font-bold">{loadedCount} / {totalCount} ({percent}%)</span>
         </div>
 
         {/* 進度條 */}
-        <div className="w-full h-1.5 rounded-full bg-[#292B2D] overflow-hidden">
+        <div className="w-full h-1.5 rounded-full bg-[#27211B] overflow-hidden">
           <motion.div
-            className="h-full rounded-full bg-[#F4F2EC]"
+            className="h-full rounded-full bg-[#F3EAD8]"
             animate={{ width: `${percent}%` }}
             transition={{ duration: 0.3 }}
           />
@@ -160,7 +160,7 @@ export const RuneEvolutionLoader: React.FC<RuneEvolutionLoaderProps> = ({
 
         {/* 失敗重試提示 */}
         {failedCount > 0 && (
-          <div className="flex items-center gap-2 mt-1 text-xs text-[#F4F2EC] bg-[#1e2022] border border-[#414345] rounded-md px-3 py-1.5">
+          <div className="flex items-center gap-2 mt-1 text-xs text-[#F3EAD8] bg-[#211B16] border border-[#594734] rounded-md px-3 py-1.5">
             <span>{failedCount} 個素材載入受阻</span>
             <button
               onClick={onRetry}

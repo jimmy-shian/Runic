@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getRuneVisualSize } from '../components/RunePiece';
+import { getRuneVisualSize, getSelectionOverlayPlacement } from '../components/RunePiece';
+import { STAGE_HUD_ROTATE_MS } from '../components/StageHud';
 import {
   FULLSCREEN_PREFERENCE_KEY,
   loadFullscreenPreference,
@@ -117,4 +118,19 @@ test('buildStageAchievementChecklist reports 3-star breakdown and unlocked honor
     twoStar.unlockedHonors.map(h => h.id),
     ['none'],
   );
+});
+
+test('getSelectionOverlayPlacement keeps tooltip inside board edges for all 36 cells', () => {
+  assert.deepEqual(getSelectionOverlayPlacement(0, 6), { horizontal: 'left', vertical: 'bottom' });
+  assert.deepEqual(getSelectionOverlayPlacement(3, 6), { horizontal: 'center', vertical: 'bottom' });
+  assert.deepEqual(getSelectionOverlayPlacement(5, 6), { horizontal: 'right', vertical: 'bottom' });
+  assert.deepEqual(getSelectionOverlayPlacement(24, 6), { horizontal: 'left', vertical: 'top' });
+  assert.deepEqual(getSelectionOverlayPlacement(26, 6), { horizontal: 'center', vertical: 'top' });
+  assert.deepEqual(getSelectionOverlayPlacement(29, 6), { horizontal: 'right', vertical: 'top' });
+  assert.deepEqual(getSelectionOverlayPlacement(35, 6), { horizontal: 'right', vertical: 'top' });
+  assert.deepEqual(getSelectionOverlayPlacement(-1, 6), { horizontal: 'center', vertical: 'top' });
+});
+
+test('STAGE_HUD_ROTATE_MS stays at least 3 seconds per view', () => {
+  assert.ok(STAGE_HUD_ROTATE_MS >= 3000, `Expected >= 3000ms, got ${STAGE_HUD_ROTATE_MS}ms`);
 });
