@@ -7,6 +7,12 @@ import {
   incrementRuneMatrix,
   resolveMatchClusters,
 } from '../src/game/boardEngine';
+import {
+  computeEndlessComboMult100,
+  computeEndlessMultiMult100,
+  computeEndlessShapeMult100,
+  ENDLESS_SCORING_CONFIG,
+} from '../src/game/scoring';
 import { resolveDragTarget } from '../src/game/dragTarget';
 import { GRID_SIZE, LV5_BONUS_SCORE, SCORE_TABLE } from '../constants';
 import { GridState, RuneLevel, RuneType } from '../types';
@@ -69,25 +75,150 @@ test('resolveMatchClusters upgrades Lv1-4 clusters and blasts full lines for Lv5
   ]);
   assert.equal(resolved.hasLv5Blast, false);
   assert.equal(resolved.gainedScore, SCORE_TABLE[RuneLevel.Drop] * 3);
+  assert.equal(resolved.gainedScore, 3);
   assert.equal(resolved.grid[0].rune, null);
   assert.equal(resolved.grid[2].rune, null);
   assert.equal(resolved.grid[1].rune?.type, RuneType.Fire);
   assert.equal(resolved.grid[1].rune?.level, RuneLevel.Gem);
   assert.equal(resolved.grid[1].rune?.justMerged, true);
   assert.deepEqual(resolved.statsUpdates, [{ type: RuneType.Fire, level: RuneLevel.Gem }]);
+  assert.deepEqual(resolved.lv5ProducedCells, []);
+  assert.equal(resolved.popups.reduce((s, p) => s + p.score, 0), resolved.gainedScore);
 
-  // Lv5 橫向消除整列
+  const lv4Grid = makeGrid();
+  [0, 1, 2].forEach(id => {
+    lv4Grid[id].rune = { id: `lv4-${id}`, type: RuneType.Water, level: RuneLevel.Tome };
+  });
+  const produceLv5 = resolveMatchClusters(lv4Grid, [
+    { type: RuneType.Water, level: RuneLevel.Tome, indices: [0, 1, 2] },
+  ]);
+  assert.equal(produceLv5.hasLv5Blast, false);
+  assert.equal(produceLv5.gainedScore, 15);
+  assert.equal(produceLv5.grid[1].rune?.level, RuneLevel.Blade);
+  assert.deepEqual(produceLv5.lv5ProducedCells, [1]);
+
   const lv5Grid = makeGrid();
+  [6, 7, 8].forEach(id => {
+    lv5Grid[id].rune = { id: `lv5-${id}`, type: RuneType.Lightning, level: RuneLevel.Blade };
+  });
   const blast = resolveMatchClusters(lv5Grid, [
     { type: RuneType.Lightning, level: RuneLevel.Blade, indices: [6, 7, 8] },
   ]);
   assert.equal(blast.hasLv5Blast, true);
   assert.equal(blast.hasHighLevelUpgrade, true);
-  assert.equal(blast.gainedScore, LV5_BONUS_SCORE + GRID_SIZE);
+  assert.equal(blast.gainedScore, 68);
+  assert.deepEqual(blast.blastRows, [1]);
+  assert.deepEqual(blast.blastCols, []);
   for (let c = 0; c < GRID_SIZE; c++) {
     assert.equal(blast.grid[6 + c].rune, null);
   }
   assert.notEqual(blast.grid[0].rune, null);
+  assert.equal(blast.popups.reduce((s, p) => s + p.score, 0), blast.gainedScore);
+});
+
+test('endless fixed-point scoring scales length, multi-clear, combo, and Lv5 collateral/overlap accurately', () => {
+  assert.equal(LV5_BONUS_SCORE, 10);
+  assert.equal(ENDLESS_SCORING_CONFIG.lv5BlastBase, 50);
+  assert.equal(computeEndlessShapeMult100(3), 100);
+  assert.equal(computeEndlessShapeMult100(4), 115);
+  assert.equal(computeEndlessShapeMult100(5), 130);
+  assert.equal(computeEndlessShapeMult100(6), 145);
+  assert.equal(computeEndlessShapeMult100(7), 160);
+  assert.equal(computeEndlessShapeMult100(9), 160);
+  assert.equal(computeEndlessMultiMult100(1), 100);
+  assert.equal(computeEndlessMultiMult100(2), 110);
+  assert.equal(computeEndlessMultiMult100(6), 150);
+  assert.equal(computeEndlessMultiMult100(9), 150);
+  assert.equal(computeEndlessComboMult100(1), 100);
+  assert.equal(computeEndlessComboMult100(2), 120);
+  assert.equal(computeEndlessComboMult100(6), 200);
+  assert.equal(computeEndlessComboMult100(10), 200);
+
+  const g4 = makeGrid();
+  const res4 = resolveMatchClusters(g4, [
+    { type: RuneType.Fire, level: RuneLevel.Drop, indices: [0, 1, 2, 3] },
+  ]);
+  assert.equal(res4.gainedScore, 5);
+
+  const g5 = makeGrid();
+  const res5 = resolveMatchClusters(g5, [
+    { type: RuneType.Wood, level: RuneLevel.Crystal, indices: [0, 1, 2, 3, 4] },
+  ]);
+  assert.equal(res5.gainedScore, 20);
+
+  const gMulti = makeGrid();
+  const resMulti = resolveMatchClusters(
+    gMulti,
+    [
+      { type: RuneType.Fire, level: RuneLevel.Gem, indices: [0, 1, 2] },
+      { type: RuneType.Water, level: RuneLevel.Crystal, indices: [6, 7, 8] },
+    ],
+    3,
+  );
+  assert.equal(resMulti.multiMult100, 110);
+  assert.equal(resMulti.comboMult100, 140);
+  assert.equal(resMulti.gainedScore, 23);
+  assert.equal(resMulti.popups.length, 2);
+  assert.equal(resMulti.popups.reduce((s, p) => s + p.score, 0), 23);
+
+  const gCollateral = makeGrid();
+  [6, 7, 8, 9].forEach(id => {
+    gCollateral[id].rune = { id: `c5-${id}`, type: RuneType.Fire, level: RuneLevel.Blade };
+  });
+  gCollateral[10].rune = { id: 'c-lv4', type: RuneType.Water, level: RuneLevel.Tome };
+  gCollateral[11].rune = { id: 'c-lv5-other', type: RuneType.Earth, level: RuneLevel.Blade };
+  const resCollateral = resolveMatchClusters(gCollateral, [
+    { type: RuneType.Fire, level: RuneLevel.Blade, indices: [6, 7, 8, 9] },
+  ]);
+  assert.equal(resCollateral.gainedScore, 90);
+
+  const gOverlap = makeGrid();
+  [6, 7, 8].forEach(id => {
+    gOverlap[id].rune = { id: `h5-${id}`, type: RuneType.Fire, level: RuneLevel.Blade };
+  });
+  [21, 27, 33].forEach(id => {
+    gOverlap[id].rune = { id: `v5-${id}`, type: RuneType.Water, level: RuneLevel.Blade };
+  });
+  const resOverlap = resolveMatchClusters(gOverlap, [
+    { type: RuneType.Fire, level: RuneLevel.Blade, indices: [6, 7, 8] },
+    { type: RuneType.Water, level: RuneLevel.Blade, indices: [21, 27, 33] },
+  ]);
+  assert.equal(resOverlap.blastCells.length, 11);
+  assert.equal(resOverlap.gainedScore, 146);
+  assert.equal(resOverlap.popups.reduce((s, p) => s + p.score, 0), 146);
+
+  const gPhaseOrder = makeGrid();
+  [0, 6, 12].forEach(id => {
+    gPhaseOrder[id].rune = { id: `m4-${id}`, type: RuneType.Wood, level: RuneLevel.Tome };
+  });
+  [8, 9, 10].forEach(id => {
+    gPhaseOrder[id].rune = { id: `b5-${id}`, type: RuneType.Lightning, level: RuneLevel.Blade };
+  });
+  const resPhaseOrder = resolveMatchClusters(gPhaseOrder, [
+    { type: RuneType.Lightning, level: RuneLevel.Blade, indices: [8, 9, 10] },
+    { type: RuneType.Wood, level: RuneLevel.Tome, indices: [0, 6, 12] },
+  ]);
+  assert.equal(resPhaseOrder.grid[6].rune, null);
+  assert.deepEqual(resPhaseOrder.lv5ProducedCells, []);
+  assert.equal(resPhaseOrder.gainedScore, 100);
+
+  const gEmptyBlastCell = makeGrid();
+  [6, 7, 8].forEach(id => {
+    gEmptyBlastCell[id].rune = { id: `e5-${id}`, type: RuneType.Fire, level: RuneLevel.Blade };
+  });
+  gEmptyBlastCell[10].rune = null;
+  const resWithEmpty = resolveMatchClusters(
+    gEmptyBlastCell,
+    [{ type: RuneType.Fire, level: RuneLevel.Blade, indices: [6, 7, 8] }],
+    6,
+  );
+  assert.equal(resWithEmpty.gainedScore, 130);
+
+  const gSeven = makeGrid();
+  const resSeven = resolveMatchClusters(gSeven, [
+    { type: RuneType.Earth, level: RuneLevel.Tome, indices: [0, 1, 2, 3, 4, 5, 11] },
+  ]);
+  assert.equal(resSeven.gainedScore, 56);
 });
 
 test('getInnerNeighbors returns inward neighbors for corners, edges, and empty for interior', () => {

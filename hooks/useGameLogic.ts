@@ -13,6 +13,7 @@ import {
   resolveMatchClusters,
   shuffleGridRunes,
 } from '../src/game/boardEngine';
+import { BoardFeedbackEvent } from '../src/game/scoring';
 import { useRunicPersistence } from './useRunicPersistence';
 
 export { createInitialGrid, findMatches } from '../src/game/boardEngine';
@@ -38,26 +39,33 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
   const [draggingFrom, setDraggingFrom] = useState<number | null>(null);
 
   const processingRef = useRef(false);
+  const feedbackSeqRef = useRef(0);
   const [swapSignal, setSwapSignal] = useState<SwapSignal | null>(null);
   const [swappingPair, setSwappingPair] = useState<{ cellA: number; cellB: number } | null>(null);
+  const [feedbackEvent, setFeedbackEvent] = useState<BoardFeedbackEvent | null>(null);
+
+  const emitFeedback = useCallback((payload: Omit<BoardFeedbackEvent, 'id'>) => {
+    feedbackSeqRef.current += 1;
+    setFeedbackEvent({ id: feedbackSeqRef.current, ...payload });
+  }, []);
 
   const { clearPersistence } = useRunicPersistence(
     { grid, score, moves, runeStats, collection },
     isProcessing,
   );
 
-  const resolveBoard = useCallback(async (startGrid: GridState) => {
+  const resolveBoard = useCallback(async (startGrid: GridState, initialStepScore = 0) => {
     processingRef.current = true;
     setIsProcessing(true);
 
     let activeGrid = [...startGrid];
     let stability = false;
     let combo = 0;
+    let stepScore = initialStepScore;
     try {
       const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
       while (!stability) {
-        // 1. Gravity Loop (Priority)
         const gravityStep = applyGravity(activeGrid);
         if (gravityStep.spawned.length) {
           const spawnedUpdates = gravityStep.spawned.map(({ type }) => ({
@@ -73,32 +81,47 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
           activeGrid = clearTransientRuneFlags(activeGrid);
         }
 
-        // 2. Match Loop
         const clusters = findMatches(activeGrid);
         if (clusters.length === 0) {
           stability = true;
           break;
         }
 
-        playSound('match', ++combo);
+        combo += 1;
+        playSound('match', combo);
         await delay(200);
 
-        const resolved = resolveMatchClusters(activeGrid, clusters);
+        const resolved = resolveMatchClusters(activeGrid, clusters, combo);
 
         if (resolved.statsUpdates.length > 0) {
           setRuneStats(prev => incrementRuneMatrix(prev, resolved.statsUpdates));
           setCollection(prev => incrementRuneMatrix(prev, resolved.statsUpdates));
         }
 
+        stepScore += resolved.gainedScore;
         setScore(s => s + resolved.gainedScore);
 
-        // 音效判斷
+        emitFeedback({
+          kind: 'wave',
+          score: resolved.gainedScore,
+          combo: resolved.combo,
+          multiCount: resolved.multiCount,
+          comboMult100: resolved.comboMult100,
+          multiMult100: resolved.multiMult100,
+          isLv5Blast: resolved.hasLv5Blast,
+          lv5ProducedCells: resolved.lv5ProducedCells,
+          blastRows: resolved.blastRows,
+          blastCols: resolved.blastCols,
+          blastCells: resolved.blastCells,
+          popups: resolved.popups,
+        });
+
         if (resolved.gainedScore > 0) {
-          if (resolved.hasLv5Blast) playSound('blast');
-          else playSound(resolved.hasHighLevelUpgrade ? 'levelup' : 'merge');
+          if (resolved.hasLv5Blast) playSound('blast', combo);
+          else if (resolved.lv5ProducedCells.length > 0) playSound('lv5Produce', combo);
+          else playSound(resolved.hasHighLevelUpgrade ? 'levelup' : 'merge', combo);
         }
 
-        // Keep the old runes mounted until their exit animation completes.
         setGrid(activeGrid.map((cell, index) => ({
           ...cell,
           clearFx: !!cell.rune && cell.rune.id !== resolved.grid[index].rune?.id,
@@ -109,12 +132,29 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
         await delay(250);
       }
 
+      if (combo >= 2 && stepScore > 0) {
+        emitFeedback({
+          kind: 'moveSummary',
+          score: stepScore,
+          combo,
+          multiCount: 0,
+          comboMult100: 100,
+          multiMult100: 100,
+          isLv5Blast: false,
+          lv5ProducedCells: [],
+          blastRows: [],
+          blastCols: [],
+          blastCells: [],
+          popups: [],
+        });
+      }
+
       setGrid(clearTransientRuneFlags(activeGrid, true));
     } finally {
       processingRef.current = false;
       setIsProcessing(false);
     }
-  }, [playSound]);
+  }, [playSound, emitFeedback]);
 
   const handleInteraction = useCallback((fromId: number, toId: number) => {
     if (processingRef.current) return;
@@ -170,8 +210,31 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
     playSound('discard');
     setMoves(prev => prev + 1);
 
-    if (rune.level === RuneLevel.Blade) {
-      setScore(s => s + LV5_BONUS_SCORE);
+    const discardBonus = rune.level === RuneLevel.Blade ? LV5_BONUS_SCORE : 0;
+    if (discardBonus > 0) {
+      setScore(s => s + discardBonus);
+      emitFeedback({
+        kind: 'discard',
+        score: discardBonus,
+        combo: 0,
+        multiCount: 0,
+        comboMult100: 100,
+        multiMult100: 100,
+        isLv5Blast: false,
+        lv5ProducedCells: [],
+        blastRows: [],
+        blastCols: [],
+        blastCells: [],
+        popups: [
+          {
+            cellIndex: fromId,
+            score: discardBonus,
+            isLv5Blast: false,
+            isLv5Produce: false,
+            runeType: rune.type,
+          },
+        ],
+      });
     }
 
     const newGrid = [...grid];
@@ -179,17 +242,15 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
     setGrid(newGrid);
     setDraggingFrom(null);
 
-    // 延遲真正移除 rune，等待動畫播放完成
     setTimeout(() => {
       const cleaned = newGrid.map((cell, index) => {
         if (index === fromId) return { ...cell, rune: null, isDeleted: false };
         return { ...cell, isDeleted: false };
       });
       setGrid(cleaned);
-      // resolveBoard 會接手 isProcessing 狀態，直到消除完畢
-      resolveBoard(cleaned);
-    }, 350); // 0.35s 與 deletedOverlay transition 對應
-  }, [grid, resolveBoard, playSound]);
+      resolveBoard(cleaned, discardBonus);
+    }, 350);
+  }, [grid, resolveBoard, playSound, emitFeedback]);
 
   // 新增：開始拖曳（呼叫後 UI 可立即把原位隱藏）
   const handleDragStart = useCallback((fromId: number) => {
@@ -214,8 +275,8 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
   const resetGame = useCallback(() => {
     if (processingRef.current) return;
     playSound('click');
-    // 「重置」是本機紀錄唯一的清除途徑：清掉儲存檔，回到全新棋局。
     clearPersistence();
+    setFeedbackEvent(null);
     setSwapSignal(null);
     setSwappingPair(null);
     setScore(0);
@@ -229,6 +290,7 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
     grid,
     swapSignal,
     swappingPair,
+    feedbackEvent,
     score,
     moves,
     runeStats,
@@ -239,7 +301,6 @@ export const useGameLogic = (playSound: (type: SoundType, combo?: number) => voi
     reshuffleBoard,
     resetGame,
 
-    // 保留對外 API，供未來接入；目前 UI 使用自己的拖曳狀態。
     draggingFrom,
     handleDragStart,
     handleDragEnd,

@@ -1,6 +1,16 @@
 import { GridState, Rune, RuneLevel, RuneType } from '../../types';
-import { GRID_SIZE, RUNE_TYPES, SCORE_TABLE, LV5_BONUS_SCORE } from '../../constants';
+import { GRID_SIZE, RUNE_TYPES } from '../../constants';
 import { createEmptyCounters, RuneCounters } from '../lib/saveState';
+import {
+  allocateFeedbackPopups,
+  collectLv5BlastGeometry,
+  computeFixedPointWaveScore,
+  computeLv5DeduplicatedBlastPoints,
+  ENDLESS_SCORING_CONFIG,
+  FeedbackScorePopup,
+  pickClusterAnchorCell,
+  PopupWeightDraft,
+} from './scoring';
 
 export interface MatchCluster {
   type: RuneType;
@@ -25,6 +35,15 @@ export interface ResolveClustersResult {
   hasHighLevelUpgrade: boolean;
   hasLv5Blast: boolean;
   statsUpdates: RuneMatrixUpdate[];
+  combo: number;
+  multiCount: number;
+  comboMult100: number;
+  multiMult100: number;
+  lv5ProducedCells: number[];
+  blastRows: number[];
+  blastCols: number[];
+  blastCells: number[];
+  popups: FeedbackScorePopup[];
 }
 
 export const createInitialStats = (): RuneCounters => createEmptyCounters();
@@ -235,97 +254,141 @@ export const applyGravity = (activeGrid: GridState): GravityStepResult => {
   return { grid: gridAfterGravity, applied, spawned };
 };
 
-/** 依連線分組結算消除、合成升級與 Lv5 全行列爆破。 */
 export const resolveMatchClusters = (
   activeGrid: GridState,
   clusters: readonly MatchCluster[],
+  combo = 1,
 ): ResolveClustersResult => {
   const gridWithMerges = [...activeGrid];
-  let gainedScore = 0;
+  const sortedClusters = clusters
+    .map(cluster => ({
+      ...cluster,
+      indices: [...cluster.indices].sort((a, b) => a - b),
+    }))
+    .sort((a, b) => a.indices[0] - b.indices[0]);
+
+  const multiCount = sortedClusters.length;
+  const multiMult100 = ENDLESS_SCORING_CONFIG.multiMult100(multiCount);
+  const comboMult100 = ENDLESS_SCORING_CONFIG.comboMult100(combo);
+
+  let waveWeightedSum = 0;
   let hasHighLevelUpgrade = false;
   let hasLv5Blast = false;
   const statsUpdates: RuneMatrixUpdate[] = [];
+  const lv5ProducedSet = new Set<number>();
+  const popupDrafts: PopupWeightDraft[] = [];
 
-  for (const cluster of clusters) {
-    // --- 特殊規則：Lv5 觸發行列消除 ---
-    if (cluster.level === RuneLevel.Blade) {
-      hasLv5Blast = true;
-      hasHighLevelUpgrade = true; // Play fancy sound
+  for (const cluster of sortedClusters) {
+    if (cluster.level === RuneLevel.Blade) continue;
 
-      // 找出涉及的行與列
-      const involvedRows = new Set<number>();
-      const involvedCols = new Set<number>();
+    const count = cluster.indices.length;
+    const upgradeIndices = cluster.indices.slice(1, count - 1);
+    const removeIndices = [cluster.indices[0], cluster.indices[count - 1]];
 
-      cluster.indices.forEach(idx => {
-        involvedRows.add(Math.floor(idx / GRID_SIZE));
-        involvedCols.add(idx % GRID_SIZE);
-      });
+    const nextLevel = Math.min(cluster.level + 1, RuneLevel.Blade) as RuneLevel;
+    if (nextLevel >= RuneLevel.Tome) hasHighLevelUpgrade = true;
 
-      // 判斷消除方向
-      const rowsArr = Array.from(involvedRows);
-      const colsArr = Array.from(involvedCols);
+    const base = (ENDLESS_SCORING_CONFIG.baseLevelScore[cluster.level] ?? 0) * count;
+    const shapeMult100 = ENDLESS_SCORING_CONFIG.shapeMult100(count);
+    const clusterWeight = base * shapeMult100;
+    waveWeightedSum += clusterWeight;
 
-      const isHorizontal = rowsArr.length === 1;
-      const isVertical = colsArr.length === 1;
+    const producesLv5 = nextLevel === RuneLevel.Blade;
 
-      const indicesToBlast = new Set<number>();
+    upgradeIndices.forEach(idx => {
+      statsUpdates.push({ type: cluster.type, level: nextLevel });
+      if (producesLv5) lv5ProducedSet.add(idx);
+      gridWithMerges[idx] = {
+        ...gridWithMerges[idx],
+        rune: {
+          id: crypto.randomUUID(),
+          type: cluster.type,
+          level: nextLevel,
+          justMerged: true,
+        },
+      };
+    });
 
-      if (isHorizontal) {
-        const r = rowsArr[0];
-        for (let c = 0; c < GRID_SIZE; c++) indicesToBlast.add(r * GRID_SIZE + c);
-      } else if (isVertical) {
-        const c = colsArr[0];
-        for (let r = 0; r < GRID_SIZE; r++) indicesToBlast.add(r * GRID_SIZE + c);
-      } else {
-        rowsArr.forEach(r => {
-          for (let c = 0; c < GRID_SIZE; c++) indicesToBlast.add(r * GRID_SIZE + c);
-        });
-        colsArr.forEach(c => {
-          for (let r = 0; r < GRID_SIZE; r++) indicesToBlast.add(r * GRID_SIZE + c);
-        });
-      }
+    removeIndices.forEach(idx => {
+      gridWithMerges[idx] = { ...gridWithMerges[idx], rune: null };
+    });
 
-      // 執行消除並計分
-      gainedScore += LV5_BONUS_SCORE;
-      gainedScore += indicesToBlast.size;
+    popupDrafts.push({
+      cellIndex: pickClusterAnchorCell(cluster.indices),
+      weight: clusterWeight,
+      isLv5Blast: false,
+      isLv5Produce: producesLv5,
+      runeType: cluster.type,
+    });
+  }
 
-      indicesToBlast.forEach(idx => {
-        gridWithMerges[idx] = { ...gridWithMerges[idx], rune: null };
-      });
-    } else {
-      // --- 一般規則：Lv1-4 合成 ---
-      const sortedIndices = [...cluster.indices].sort((a, b) => a - b);
+  const lv5Clusters = sortedClusters.filter(cluster => cluster.level === RuneLevel.Blade);
+  const blastedAll = new Set<number>();
+  const participatingLv5Cells = new Set<number>();
+  const blastRowSet = new Set<number>();
+  const blastColSet = new Set<number>();
 
-      const count = sortedIndices.length;
-      const upgradeIndices = sortedIndices.slice(1, count - 1);
-      const removeIndices = [sortedIndices[0], sortedIndices[count - 1]];
+  if (lv5Clusters.length > 0) {
+    hasLv5Blast = true;
+    hasHighLevelUpgrade = true;
 
-      const nextLevel = Math.min(cluster.level + 1, RuneLevel.Blade) as RuneLevel;
-      if (nextLevel >= RuneLevel.Tome) hasHighLevelUpgrade = true;
+    const lv5DraftBases: Array<{
+      cellIndex: number;
+      basePoints: number;
+      runeType: RuneType;
+    }> = [];
 
-      gainedScore += SCORE_TABLE[cluster.level] * count;
+    for (const cluster of lv5Clusters) {
+      const geometry = collectLv5BlastGeometry(cluster.indices, GRID_SIZE);
+      geometry.rows.forEach(r => blastRowSet.add(r));
+      geometry.cols.forEach(c => blastColSet.add(c));
+      geometry.cells.forEach(idx => blastedAll.add(idx));
+      cluster.indices.forEach(idx => participatingLv5Cells.add(idx));
 
-      upgradeIndices.forEach(() => {
-        statsUpdates.push({ type: cluster.type, level: nextLevel });
-      });
+      const extraCount = Math.max(0, cluster.indices.length - 3);
+      const basePoints =
+        ENDLESS_SCORING_CONFIG.lv5BlastBase +
+        extraCount * ENDLESS_SCORING_CONFIG.lv5ExtraClusterBonus;
 
-      upgradeIndices.forEach(idx => {
-        gridWithMerges[idx] = {
-          ...gridWithMerges[idx],
-          rune: {
-            id: crypto.randomUUID(),
-            type: cluster.type,
-            level: nextLevel,
-            justMerged: true,
-          },
-        };
-      });
-
-      removeIndices.forEach(idx => {
-        gridWithMerges[idx] = { ...gridWithMerges[idx], rune: null };
+      lv5DraftBases.push({
+        cellIndex: pickClusterAnchorCell(cluster.indices),
+        basePoints,
+        runeType: cluster.type,
       });
     }
+
+    const dedupedBlastPoints = computeLv5DeduplicatedBlastPoints(
+      gridWithMerges,
+      blastedAll,
+      participatingLv5Cells,
+      ENDLESS_SCORING_CONFIG,
+    );
+
+    const totalBasePoints = lv5DraftBases.reduce((sum, item) => sum + item.basePoints, 0);
+    waveWeightedSum += (totalBasePoints + dedupedBlastPoints) * 100;
+
+    const sharedPerCluster = Math.floor(dedupedBlastPoints / lv5DraftBases.length);
+    const sharedRemainder = dedupedBlastPoints % lv5DraftBases.length;
+
+    lv5DraftBases.forEach((item, index) => {
+      const share = item.basePoints + sharedPerCluster + (index < sharedRemainder ? 1 : 0);
+      popupDrafts.push({
+        cellIndex: item.cellIndex,
+        weight: share * 100,
+        isLv5Blast: true,
+        isLv5Produce: false,
+        runeType: item.runeType,
+      });
+    });
+
+    blastedAll.forEach(idx => {
+      lv5ProducedSet.delete(idx);
+      gridWithMerges[idx] = { ...gridWithMerges[idx], rune: null };
+    });
   }
+
+  const gainedScore = computeFixedPointWaveScore(waveWeightedSum, multiMult100, comboMult100);
+  const popups = allocateFeedbackPopups(popupDrafts, gainedScore);
 
   return {
     grid: gridWithMerges,
@@ -333,6 +396,15 @@ export const resolveMatchClusters = (
     hasHighLevelUpgrade,
     hasLv5Blast,
     statsUpdates,
+    combo,
+    multiCount,
+    comboMult100,
+    multiMult100,
+    lv5ProducedCells: Array.from(lv5ProducedSet).sort((a, b) => a - b),
+    blastRows: Array.from(blastRowSet).sort((a, b) => a - b),
+    blastCols: Array.from(blastColSet).sort((a, b) => a - b),
+    blastCells: Array.from(blastedAll).sort((a, b) => a - b),
+    popups,
   };
 };
 

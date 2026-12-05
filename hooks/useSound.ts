@@ -28,7 +28,11 @@ export const useSound = (enabled = true) => {
     if (previous && previous.state !== 'closed') void previous.close().catch(() => {});
   }, []);
   const playSound = useCallback((type: SoundType, combo = 1) => {
-    if ((type === 'invalid' || type === 'blast') && 'vibrate' in navigator) navigator.vibrate(type === 'blast' ? 20 : 14);
+    if ('vibrate' in navigator) {
+      if (type === 'blast') navigator.vibrate([22, 20, 30]);
+      else if (type === 'invalid') navigator.vibrate(14);
+      else if (type === 'lv5Produce') navigator.vibrate(12);
+    }
     if (!enabledRef.current) return;
     initAudio();
     const ctx = context.current;
@@ -63,9 +67,33 @@ export const useSound = (enabled = true) => {
       case 'invalid': tone(170, .18, .09, 0, 120, 'triangle'); tone(120, .18, .06); break;
       case 'discard': tone(140, .15, .25, 0, 90); tone(420, .12, .06, .08, 760); break;
       case 'merge': SOUND_FREQS.merge.forEach((f, i) => tone(f, .3, .15 / (i + 1), 0, f * 1.8)); noise(3000, .08, .1); break;
-      case 'match': SOUND_FREQS.match.forEach((f, i) => tone(f * 2 ** (Math.min(combo - 1, 12) * 2 / 12), .3, .1, i * .1)); break;
+      case 'match': {
+        const pitch = 2 ** (Math.min(Math.max(combo - 1, 0), 12) * 2 / 12);
+        const boost = Math.min(1.35, 1 + Math.max(combo - 1, 0) * 0.06);
+        SOUND_FREQS.match.forEach((f, i) => tone(f * pitch, .3, .1 * boost, i * .09));
+        if (combo >= 3) {
+          tone(520 * pitch, .34, .065 * boost, .12, 780 * pitch, 'triangle');
+        }
+        break;
+      }
       case 'levelup': SOUND_FREQS.levelup.forEach((f, i) => tone(f, .4, .12, i * .07)); noise(2200, .3, .12); break;
-      case 'blast': tone(60, .5, .4, 0, 30); noise(900, .4, .3); break;
+      case 'lv5Produce': {
+        const lift = 2 ** (Math.min(Math.max(combo - 1, 0), 6) / 12);
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          tone(f * lift, .42, .11, i * .055, f * lift * 1.02, 'triangle');
+        });
+        tone(1567.98 * lift, .36, .06, .18, 1760 * lift, 'sine');
+        noise(3400, .22, .07);
+        break;
+      }
+      case 'blast': {
+        const shimmer = 2 ** (Math.min(Math.max(combo - 1, 0), 8) / 12);
+        tone(68, .55, .42, 0, 26, 'sine');
+        tone(132, .42, .22, .02, 48, 'triangle');
+        tone(440 * shimmer, .36, .09, .05, 880 * shimmer, 'triangle');
+        noise(820, .44, .32);
+        break;
+      }
       case 'click': tone(1200, .035, .05); tone(2000, .035, .04, .025); break;
     }
   }, [initAudio]);

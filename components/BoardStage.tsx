@@ -1,5 +1,6 @@
 import React from 'react';
 import { GridState, SoundType, SwapSignal } from '../types';
+import { BoardFeedbackEvent } from '../src/game/scoring';
 import { GameBoard } from './GameBoard';
 import { RuneEvolutionLoader } from './RuneEvolutionLoader';
 
@@ -17,6 +18,8 @@ export interface BoardStageProps {
   grid: GridState;
   swapSignal: SwapSignal | null;
   swappingPair: { cellA: number; cellB: number } | null;
+  feedbackEvent?: BoardFeedbackEvent | null;
+  feedbackSpeedScale?: number;
   isProcessing: boolean;
   onInteraction: (fromId: number, toId: number) => void;
   onDiscard: (fromId: number) => void;
@@ -28,7 +31,6 @@ export interface BoardStageProps {
   readOnly?: boolean;
 }
 
-/** 統一棋盤舞台：依資源就緒狀態切換 GameBoard 或 RuneEvolutionLoader。 */
 export const BoardStage: React.FC<BoardStageProps> = ({
   assetsReady,
   assetProgress,
@@ -36,6 +38,8 @@ export const BoardStage: React.FC<BoardStageProps> = ({
   grid,
   swapSignal,
   swappingPair,
+  feedbackEvent,
+  feedbackSpeedScale,
   isProcessing,
   onInteraction,
   onDiscard,
@@ -51,6 +55,8 @@ export const BoardStage: React.FC<BoardStageProps> = ({
       grid={grid}
       swapSignal={swapSignal}
       swappingPair={swappingPair}
+      feedbackEvent={feedbackEvent}
+      feedbackSpeedScale={feedbackSpeedScale}
       isProcessing={isProcessing}
       onInteraction={onInteraction}
       onDiscard={onDiscard}

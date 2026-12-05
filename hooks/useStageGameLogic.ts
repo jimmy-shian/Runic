@@ -5,6 +5,7 @@ import {
   findMatches,
   incrementRuneMatrix,
 } from '../src/game/boardEngine';
+import { BoardFeedbackEvent } from '../src/game/scoring';
 import {
   evaluateStageGoals,
   getStageById,
@@ -159,6 +160,13 @@ export const useStageGameLogic = ({
   const [swapSignal, setSwapSignal] = useState<SwapSignal | null>(null);
   const [swappingPair, setSwappingPair] = useState<{ cellA: number; cellB: number } | null>(null);
   const [presetGlowIds, setPresetGlowIds] = useState<ReadonlySet<number>>(EMPTY_GLOW_SET);
+  const feedbackSeqRef = useRef(0);
+  const [feedbackEvent, setFeedbackEvent] = useState<BoardFeedbackEvent | null>(null);
+
+  const emitFeedback = useCallback((payload: Omit<BoardFeedbackEvent, 'id'>) => {
+    feedbackSeqRef.current += 1;
+    setFeedbackEvent({ id: feedbackSeqRef.current, ...payload });
+  }, []);
 
   // 對手通關重播狀態
   const [isReplaying, setIsReplaying] = useState(false);
@@ -200,6 +208,7 @@ export const useStageGameLogic = ({
     processingRef.current = false;
     setIsProcessing(false);
     setSwappingPair(null);
+    setFeedbackEvent(null);
     releaseReplayPauseWaiter();
   }, [releaseReplayPauseWaiter]);
 
@@ -276,6 +285,28 @@ export const useStageGameLogic = ({
           const targetRune = workingGrid[index].rune;
           if (targetRune?.level === RuneLevel.Blade) {
             stepScore += STAGE_LV5_DISCARD_BONUS;
+            emitFeedback({
+              kind: 'discard',
+              score: STAGE_LV5_DISCARD_BONUS,
+              combo: 0,
+              multiCount: 0,
+              comboMult100: 100,
+              multiMult100: 100,
+              isLv5Blast: false,
+              lv5ProducedCells: [],
+              blastRows: [],
+              blastCols: [],
+              blastCells: [],
+              popups: [
+                {
+                  cellIndex: index,
+                  score: STAGE_LV5_DISCARD_BONUS,
+                  isLv5Blast: false,
+                  isLv5Produce: false,
+                  runeType: targetRune.type,
+                },
+              ],
+            });
           }
           discardsUsed += 1;
 
@@ -366,9 +397,25 @@ export const useStageGameLogic = ({
             runeStats,
           });
 
+          emitFeedback({
+            kind: 'wave',
+            score: wave.waveScore,
+            combo,
+            multiCount: wave.multiCount,
+            comboMult100: wave.comboMult10 * 10,
+            multiMult100: wave.multiMult10 * 10,
+            isLv5Blast: wave.hasLv5Blast,
+            lv5ProducedCells: wave.lv5ProducedCells,
+            blastRows: wave.blastRows,
+            blastCols: wave.blastCols,
+            blastCells: wave.blastCells,
+            popups: wave.popups,
+          });
+
           if (wave.waveScore > 0) {
-            if (wave.hasLv5Blast) playSoundRef.current('blast');
-            else playSoundRef.current(wave.hasHighLevelUpgrade ? 'levelup' : 'merge');
+            if (wave.hasLv5Blast) playSoundRef.current('blast', combo);
+            else if (wave.lv5ProducedCells.length > 0) playSoundRef.current('lv5Produce', combo);
+            else playSoundRef.current(wave.hasHighLevelUpgrade ? 'levelup' : 'merge', combo);
           }
 
           setGrid(
@@ -389,6 +436,23 @@ export const useStageGameLogic = ({
         const finalGrid = clearTransientRuneFlags(workingGrid, true);
         if (runTokenRef.current !== token) return false;
         setGrid(finalGrid);
+
+        if (combo >= 2 && stepScore > 0) {
+          emitFeedback({
+            kind: 'moveSummary',
+            score: stepScore,
+            combo,
+            multiCount: 0,
+            comboMult100: 100,
+            multiMult100: 100,
+            isLv5Blast: false,
+            lv5ProducedCells: [],
+            blastRows: [],
+            blastCols: [],
+            blastCells: [],
+            popups: [],
+          });
+        }
 
         const nextMetrics: StageMetrics = {
           score: current.metrics.score + stepScore,
@@ -488,7 +552,7 @@ export const useStageGameLogic = ({
         }
       }
     },
-    [],
+    [emitFeedback],
   );
 
   const applyRuntimeToState = useCallback((next: InternalRuntime) => {
@@ -504,6 +568,7 @@ export const useStageGameLogic = ({
     setIsNewRecord(false);
     setSwapSignal(null);
     setSwappingPair(null);
+    setFeedbackEvent(null);
   }, []);
 
   const startStage = useCallback(
@@ -753,6 +818,7 @@ export const useStageGameLogic = ({
     isProcessing,
     swapSignal,
     swappingPair,
+    feedbackEvent,
     presetGlowIds,
     isReplaying,
     replayPaused,

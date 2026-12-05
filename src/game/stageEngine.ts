@@ -16,6 +16,19 @@ import {
 } from './boardEngine';
 import { createMulberry32, deriveDropSeed } from './deterministicRng';
 import {
+  allocateFeedbackPopups,
+  collectLv5BlastGeometry,
+  computeFixedPointWaveScore,
+  computeStageComboMult10,
+  computeStageMultiMult10,
+  computeStageShapeMult100,
+  FeedbackScorePopup,
+  pickClusterAnchorCell,
+  PopupWeightDraft,
+  STAGE_BASE_LEVEL_SCORE as SHARED_STAGE_BASE_LEVEL_SCORE,
+  STAGE_SCORING_CONFIG,
+} from './scoring';
+import {
   computeBadgeId,
   computeStageStars,
   computeStageTotalScore,
@@ -48,17 +61,13 @@ const RUNE_TYPE_TO_INDEX: Record<RuneType, number> = {
   [RuneType.Lightning]: 4,
 };
 
-/** 關卡模式純整數基礎分（Lv1~Lv4）。 */
 export const STAGE_BASE_LEVEL_SCORE: Record<number, number> = {
-  [RuneLevel.Drop]: 10,
-  [RuneLevel.Gem]: 25,
-  [RuneLevel.Crystal]: 60,
-  [RuneLevel.Tome]: 150,
+  ...SHARED_STAGE_BASE_LEVEL_SCORE,
 };
 
-export const STAGE_LV5_BLAST_BASE = 400;
-export const STAGE_LV5_BLAST_PER_CELL = 30;
-export const STAGE_LV5_DISCARD_BONUS = 50;
+export const STAGE_LV5_BLAST_BASE = STAGE_SCORING_CONFIG.lv5BlastBase;
+export const STAGE_LV5_BLAST_PER_CELL = STAGE_SCORING_CONFIG.lv5BlastPerCell;
+export const STAGE_LV5_DISCARD_BONUS = STAGE_SCORING_CONFIG.lv5DiscardBonus;
 
 export type StageAction =
   | { readonly kind: 'swap'; readonly from: number; readonly to: number }
@@ -103,6 +112,7 @@ export interface StageWaveResult {
   waveScore: number;
   multiMult10: number;
   comboMult10: number;
+  multiCount: number;
   statsUpdates: RuneMatrixUpdate[];
   bigShapeCount: number;
   maxClusterCount: number;
@@ -110,6 +120,11 @@ export interface StageWaveResult {
   lv5BlastCount: number;
   hasHighLevelUpgrade: boolean;
   hasLv5Blast: boolean;
+  lv5ProducedCells: number[];
+  blastRows: number[];
+  blastCols: number[];
+  blastCells: number[];
+  popups: FeedbackScorePopup[];
   nextRuneSeq: number;
 }
 
@@ -166,21 +181,11 @@ export interface StageReplayResult {
   finalState?: StageRuntimeState;
 }
 
-/** 單組形狀定點倍率（100 = 1.00x）。 */
-export const computeShapeMult100 = (count: number): number => {
-  if (count <= 3) return 100;
-  if (count === 4) return 175;
-  if (count === 5) return 250;
-  return Math.min(500, 300 + 50 * (count - 6));
-};
+export const computeShapeMult100 = computeStageShapeMult100;
 
-/** 同波多消定點倍率（10 = 1.0x）。 */
-export const computeMultiMult10 = (clusterCount: number): number =>
-  Math.min(26, 10 + 4 * Math.max(0, clusterCount - 1));
+export const computeMultiMult10 = computeStageMultiMult10;
 
-/** 連鎖波次定點倍率（10 = 1.0x）。 */
-export const computeComboMult10 = (combo: number): number =>
-  Math.min(40, 10 + 5 * Math.max(0, combo - 1));
+export const computeComboMult10 = computeStageComboMult10;
 
 /** 將合法動作編碼為 0..79；若非合法動作回傳 -1。 */
 export const encodeStageAction = (action: StageAction): number => {
@@ -455,7 +460,8 @@ export const resolveStageWave = (
     }))
     .sort((a, b) => a.indices[0] - b.indices[0]);
 
-  const multiMult10 = computeMultiMult10(sortedClusters.length);
+  const multiCount = sortedClusters.length;
+  const multiMult10 = computeMultiMult10(multiCount);
   const comboMult10 = computeComboMult10(combo);
 
   let waveWeightedSum = 0;
@@ -467,8 +473,11 @@ export const resolveStageWave = (
   let hasLv5Blast = false;
   const statsUpdates: RuneMatrixUpdate[] = [];
   const blastedAll = new Set<number>();
+  const blastRowSet = new Set<number>();
+  const blastColSet = new Set<number>();
+  const lv5ProducedSet = new Set<number>();
+  const popupDrafts: PopupWeightDraft[] = [];
 
-  // 階段 A：所有普通合成（level < 5）
   for (const cluster of sortedClusters) {
     if (cluster.level === RuneLevel.Blade) continue;
 
@@ -478,15 +487,18 @@ export const resolveStageWave = (
 
     const base = (STAGE_BASE_LEVEL_SCORE[cluster.level] ?? 0) * count;
     const shapeMult100 = computeShapeMult100(count);
-    waveWeightedSum += base * shapeMult100;
+    const clusterWeight = base * shapeMult100;
+    waveWeightedSum += clusterWeight;
 
     const nextLevel = Math.min(cluster.level + 1, RuneLevel.Blade) as RuneLevel;
     if (nextLevel > maxProducedLevel) maxProducedLevel = nextLevel;
     if (nextLevel >= RuneLevel.Tome) hasHighLevelUpgrade = true;
+    const producesLv5 = nextLevel === RuneLevel.Blade;
 
     const upgradeIndices = cluster.indices.slice(1, count - 1);
     for (const idx of upgradeIndices) {
       statsUpdates.push({ type: cluster.type, level: nextLevel });
+      if (producesLv5) lv5ProducedSet.add(idx);
       nextGrid[idx] = {
         ...nextGrid[idx],
         rune: {
@@ -502,9 +514,16 @@ export const resolveStageWave = (
     const lastIdx = cluster.indices[count - 1];
     nextGrid[firstIdx] = { ...nextGrid[firstIdx], rune: null };
     nextGrid[lastIdx] = { ...nextGrid[lastIdx], rune: null };
+
+    popupDrafts.push({
+      cellIndex: pickClusterAnchorCell(cluster.indices),
+      weight: clusterWeight,
+      isLv5Blast: false,
+      isLv5Produce: producesLv5,
+      runeType: cluster.type,
+    });
   }
 
-  // 階段 B：所有 Lv5 爆破（ShapeMult100 固定為 100）
   for (const cluster of sortedClusters) {
     if (cluster.level !== RuneLevel.Blade) continue;
 
@@ -512,45 +531,42 @@ export const resolveStageWave = (
     hasHighLevelUpgrade = true;
     lv5BlastCount += 1;
 
-    const rows = new Set<number>();
-    const cols = new Set<number>();
-    for (const idx of cluster.indices) {
-      rows.add(Math.floor(idx / GRID_SIZE));
-      cols.add(idx % GRID_SIZE);
-    }
+    const geometry = collectLv5BlastGeometry(cluster.indices, GRID_SIZE);
+    geometry.rows.forEach(r => blastRowSet.add(r));
+    geometry.cols.forEach(c => blastColSet.add(c));
 
-    const indicesToBlast = new Set<number>();
-    if (rows.size === 1) {
-      const r = Array.from(rows)[0];
-      for (let c = 0; c < GRID_SIZE; c++) indicesToBlast.add(r * GRID_SIZE + c);
-    } else if (cols.size === 1) {
-      const c = Array.from(cols)[0];
-      for (let r = 0; r < GRID_SIZE; r++) indicesToBlast.add(r * GRID_SIZE + c);
-    } else {
-      rows.forEach(r => {
-        for (let c = 0; c < GRID_SIZE; c++) indicesToBlast.add(r * GRID_SIZE + c);
-      });
-      cols.forEach(c => {
-        for (let r = 0; r < GRID_SIZE; r++) indicesToBlast.add(r * GRID_SIZE + c);
-      });
-    }
+    const blastBase = STAGE_LV5_BLAST_BASE + STAGE_LV5_BLAST_PER_CELL * geometry.cells.size;
+    const clusterWeight = blastBase * 100;
+    waveWeightedSum += clusterWeight;
+    geometry.cells.forEach(idx => blastedAll.add(idx));
 
-    const blastBase = STAGE_LV5_BLAST_BASE + STAGE_LV5_BLAST_PER_CELL * indicesToBlast.size;
-    waveWeightedSum += blastBase * 100;
-    indicesToBlast.forEach(idx => blastedAll.add(idx));
+    popupDrafts.push({
+      cellIndex: pickClusterAnchorCell(cluster.indices),
+      weight: clusterWeight,
+      isLv5Blast: true,
+      isLv5Produce: false,
+      runeType: cluster.type,
+    });
   }
 
   blastedAll.forEach(idx => {
+    lv5ProducedSet.delete(idx);
     nextGrid[idx] = { ...nextGrid[idx], rune: null };
   });
 
-  const waveScore = Math.floor((waveWeightedSum * multiMult10 * comboMult10 + 5000) / 10000);
+  const waveScore = computeFixedPointWaveScore(
+    waveWeightedSum,
+    multiMult10 * 10,
+    comboMult10 * 10,
+  );
+  const popups = allocateFeedbackPopups(popupDrafts, waveScore);
 
   return {
     grid: nextGrid,
     waveScore,
     multiMult10,
     comboMult10,
+    multiCount,
     statsUpdates,
     bigShapeCount,
     maxClusterCount,
@@ -558,6 +574,11 @@ export const resolveStageWave = (
     lv5BlastCount,
     hasHighLevelUpgrade,
     hasLv5Blast,
+    lv5ProducedCells: Array.from(lv5ProducedSet).sort((a, b) => a - b),
+    blastRows: Array.from(blastRowSet).sort((a, b) => a - b),
+    blastCols: Array.from(blastColSet).sort((a, b) => a - b),
+    blastCells: Array.from(blastedAll).sort((a, b) => a - b),
+    popups,
     nextRuneSeq: seq,
   };
 };

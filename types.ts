@@ -42,4 +42,4 @@ export interface SwapSignal {
   valid: boolean;
 }
 
-export type SoundType = 'move' | 'match' | 'merge' | 'discard' | 'invalid' | 'levelup' | 'blast' | 'click';
+export type SoundType = 'move' | 'match' | 'merge' | 'discard' | 'invalid' | 'levelup' | 'lv5Produce' | 'blast' | 'click';

@@ -2,6 +2,7 @@
 import React from 'react';
 import { RuneType, RuneLevel } from './types';
 import { Droplets, Hexagon, Diamond, BookOpen, Sword, Flame, Leaf, Mountain, Zap, Shield } from 'lucide-react';
+import { ENDLESS_BASE_LEVEL_SCORE, ENDLESS_SCORING_CONFIG } from './src/game/scoring';
 
 export const GRID_SIZE = 6;
 
@@ -79,17 +80,16 @@ export const LEVEL_CONFIG: Record<RuneLevel, { name: string; scale: string; icon
   [RuneLevel.Blade]: { name: 'Soulblade', scale: 'scale-100', icon: Sword },
 };
 
-// 簡單計分規則：Lv1=1, Lv2=2, Lv3=3, Lv4=4
-// Lv5 額外計算 (Bonus)
 export const SCORE_TABLE: Record<number, number> = {
-  [RuneLevel.Drop]: 1,
-  [RuneLevel.Gem]: 2,
-  [RuneLevel.Crystal]: 3,
-  [RuneLevel.Tome]: 4,
-  [RuneLevel.Blade]: 5, // 基礎分，通常會有額外 Bonus
+  [RuneLevel.Drop]: ENDLESS_BASE_LEVEL_SCORE[RuneLevel.Drop],
+  [RuneLevel.Gem]: ENDLESS_BASE_LEVEL_SCORE[RuneLevel.Gem],
+  [RuneLevel.Crystal]: ENDLESS_BASE_LEVEL_SCORE[RuneLevel.Crystal],
+  [RuneLevel.Tome]: ENDLESS_BASE_LEVEL_SCORE[RuneLevel.Tome],
+  [RuneLevel.Blade]: ENDLESS_SCORING_CONFIG.lv5BlastBase,
 };
 
-export const LV5_BONUS_SCORE = 10;
+export const LV5_BONUS_SCORE = ENDLESS_SCORING_CONFIG.lv5DiscardBonus;
+export const LV5_BLAST_BASE_SCORE = ENDLESS_SCORING_CONFIG.lv5BlastBase;
 
 export const SOUND_FREQS = {
   move: [300, 400],

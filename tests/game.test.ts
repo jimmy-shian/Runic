@@ -112,3 +112,45 @@ test('matched runes animate their exit before removal, then settle without dupli
   assert.ok(sounds.includes('merge'));
   await act(async () => renderer.unmount());
 });
+
+test('useGameLogic emits wave and moveSummary feedback events and clears feedback on reset', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  let game: ReturnType<typeof useGameLogic>;
+  const events: Array<NonNullable<ReturnType<typeof useGameLogic>['feedbackEvent']>> = [];
+  const Probe = () => {
+    game = useGameLogic(() => {});
+    if (game.feedbackEvent && events[events.length - 1]?.id !== game.feedbackEvent.id) {
+      events.push(game.feedbackEvent);
+    }
+    return null;
+  };
+  let renderer: ReturnType<typeof create>;
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    await act(async () => { renderer = create(React.createElement(Probe)); });
+    await act(async () => game.handleInteraction(2, 3));
+    for (let round = 0; round < 120 && game.isProcessing; round++) {
+      await act(async () => context.mock.timers.tick(260));
+    }
+  } finally { Math.random = originalRandom; }
+
+  const waveEvents = events.filter(e => e.kind === 'wave');
+  assert.ok(waveEvents.length >= 1);
+  waveEvents.forEach(ev => {
+    assert.equal(ev.popups.reduce((sum, p) => sum + p.score, 0), ev.score);
+  });
+  const totalWaveScore = waveEvents.reduce((sum, ev) => sum + ev.score, 0);
+  assert.equal(game.score, totalWaveScore);
+
+  if (waveEvents.length >= 2) {
+    const summary = events.find(e => e.kind === 'moveSummary');
+    assert.ok(summary);
+    assert.equal(summary.score, totalWaveScore);
+    assert.equal(summary.combo, waveEvents.length);
+  }
+
+  await act(async () => game.resetGame());
+  assert.equal(game.feedbackEvent, null);
+  await act(async () => renderer.unmount());
+});

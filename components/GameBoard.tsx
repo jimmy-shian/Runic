@@ -17,7 +17,10 @@ import { AlertTriangle, X } from 'lucide-react';
 import { DraggableRune, DroppableCell } from './DndComponents';
 import { useBoardLayout } from '../hooks/useBoardLayout';
 import { useSwapAnimation } from '../hooks/useSwapAnimation';
+import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
 import { resolveDragTarget } from '../src/game/dragTarget';
+import { BoardFeedbackEvent } from '../src/game/scoring';
+import { BoardFeedbackOverlay } from './BoardFeedbackOverlay';
 import { useTranslation } from 'react-i18next';
 
 interface GameBoardProps {
@@ -30,6 +33,8 @@ interface GameBoardProps {
   onSound?: (type: SoundType) => void;
   swapSignal?: SwapSignal | null;
   swappingPair?: { cellA: number; cellB: number } | null;
+  feedbackEvent?: BoardFeedbackEvent | null;
+  feedbackSpeedScale?: number;
   presetGlowIds?: ReadonlySet<number>;
   warnHighLevelDiscard?: boolean;
   readOnly?: boolean;
@@ -61,7 +66,7 @@ const VoidSlot: React.FC<VoidSlotProps> = ({
           ? isHighLevelWarning
             ? 'border-rose-400 bg-red-600/50 shadow-[0_0_16px_rgba(239,68,68,0.85)] z-20'
             : 'border-red-400 bg-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.5)] z-10'
-          : 'border-[#393B3C] bg-[#151617]'
+          : 'border-[#45382B] bg-[#14110E]'
         }
       `}
     >
@@ -85,12 +90,27 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   isFullscreen,
   isLandscape = false,
   swapSignal,
+  feedbackEvent = null,
+  feedbackSpeedScale = 1,
   onSound,
   presetGlowIds,
   warnHighLevelDiscard = false,
   readOnly = false,
 }) => {
   const { t } = useTranslation();
+  const reducedMotion = useReducedMotionPreference();
+  const [isBoardShaking, setIsBoardShaking] = useState(false);
+
+  useEffect(() => {
+    if (!feedbackEvent || feedbackEvent.kind !== 'wave' || !feedbackEvent.isLv5Blast || reducedMotion) {
+      return;
+    }
+    setIsBoardShaking(true);
+    const timer = setTimeout(() => {
+      setIsBoardShaking(false);
+    }, Math.max(120, Math.round(230 / Math.max(0.5, feedbackSpeedScale))));
+    return () => clearTimeout(timer);
+  }, [feedbackEvent?.id, feedbackEvent?.kind, feedbackEvent?.isLv5Blast, feedbackSpeedScale, reducedMotion]);
   const interactionLocked = isProcessing || readOnly;
   const { outerBoxRef, boardRef, cellSize, outerBoxStyle } = useBoardLayout({
     isLandscape,
@@ -224,10 +244,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
         <div
           ref={boardRef}
-          className={`grid ${isFullscreen ? 'rounded-lg' : 'rounded-[9px]'} bg-[#222426] shadow-2xl transition-colors duration-300 touch-none border ${
+          className={`grid ${isFullscreen ? 'rounded-lg' : 'rounded-[9px]'} bg-[#1E1915] shadow-2xl transition-colors duration-300 touch-none border ${
+            isBoardShaking ? 'runic-board-shake' : ''
+          } ${
             isHighLevelDiscardWarning
               ? 'border-rose-500 ring-2 ring-rose-500/80 shadow-[0_0_28px_rgba(239,68,68,0.65)]'
-              : 'border-[#414345]'
+              : 'border-[#594734]'
           } ${
             isLandscape
               ? (isFullscreen ? 'p-1 gap-0.5' : 'p-2 gap-1.5')
@@ -304,18 +326,18 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 const isSourceHighlight = isActiveSource && !isAboutToDelete;
                 const isTargetHighlight = isOverTarget && hasPreview;
 
-                // 視覺重整：依 redesign 規範採用暖灰階 #292B2D 格子與 #37393B 細框
-                let cellHighlightStyle = 'bg-[#292B2D] border border-[#37393B]';
+                // 視覺重整：依 redesign 規範採用暖灰階 #27211B 格子與 #433629 細框
+                let cellHighlightStyle = 'bg-[#27211B] border border-[#433629]';
                 if (isTargetHighlight) {
-                  cellHighlightStyle = 'bg-[#292B2D] border-2 border-sky-400 ring-2 ring-sky-400/60 z-30 animate-pulse';
+                  cellHighlightStyle = 'bg-[#27211B] border-2 border-sky-400 ring-2 ring-sky-400/60 z-30 animate-pulse';
                 } else if (isSourceHighlight) {
-                  cellHighlightStyle = 'bg-[#292B2D] border-2 border-indigo-400 ring-1 ring-indigo-400/50 z-20';
+                  cellHighlightStyle = 'bg-[#27211B] border-2 border-indigo-400 ring-1 ring-indigo-400/50 z-20';
                 } else if (isSelected) {
-                  cellHighlightStyle = 'bg-[#292B2D] border-2 border-[#BBBDBA] ring-1 ring-[#BBBDBA]/40 z-40';
+                  cellHighlightStyle = 'bg-[#27211B] border-2 border-[#C89B54] ring-1 ring-[#C89B54]/45 z-40';
                 } else if (isMatch) {
-                  cellHighlightStyle = 'bg-[#292B2D] border border-amber-400/70 ring-1 ring-amber-400/40 z-30';
+                  cellHighlightStyle = 'bg-[#27211B] border border-amber-400/70 ring-1 ring-amber-400/40 z-30';
                 } else if (isPresetGlow) {
-                  cellHighlightStyle = 'bg-[#292B2D] border border-amber-300 ring-2 ring-amber-300/60 z-20 animate-pulse';
+                  cellHighlightStyle = 'bg-[#27211B] border border-amber-300 ring-2 ring-amber-300/60 z-20 animate-pulse';
                 }
 
                 return (
@@ -380,6 +402,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               />
             );
           })}
+
+          <BoardFeedbackOverlay
+            feedbackEvent={feedbackEvent}
+            speedScale={feedbackSpeedScale}
+            isFullscreen={isFullscreen}
+          />
         </div>
 
         {/* 拖曳中的半透明跟手鏡像 */}

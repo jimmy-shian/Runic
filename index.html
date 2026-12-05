@@ -19,15 +19,16 @@
           extend: {
             colors: {
               runic: {
-                bg: '#151617',
-                board: '#222426',
-                cell: '#292B2D',
-                cellBorder: '#37393B',
-                divider: '#343638',
-                primary: '#F4F2EC',
-                secondary: '#BBBDBA',
-                muted: '#898D8D',
-                dim: '#626667',
+                bg: '#14110E',
+                board: '#1E1915',
+                cell: '#27211B',
+                cellBorder: '#433629',
+                divider: '#3D3126',
+                primary: '#F3EAD8',
+                secondary: '#CBBFA9',
+                muted: '#9B8D7A',
+                dim: '#736654',
+                bronze: '#C89B54',
               }
             },
             fontFamily: {
@@ -52,8 +53,9 @@
         overflow-x: hidden;
       }
       body {
-        background-color: #151617;
-        color: #F4F2EC;
+        background-color: #14110E;
+        background-image: radial-gradient(circle at 50% 0%, rgba(200, 155, 84, 0.09), transparent 58%);
+        color: #F3EAD8;
         font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
         overscroll-behavior: none;
       }
@@ -77,13 +79,13 @@
         background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: #343638;
+        background: #3D3126;
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #4b4e52;
+        background: #6B553E;
       }
-      .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #343638 transparent; }
+      .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #3D3126 transparent; }
       .no-scrollbar::-webkit-scrollbar {
         display: none;
       }
@@ -107,8 +109,31 @@
         to   { opacity: 1; }
       }
       .runic-caption { animation: runic-caption-in 0.18s ease-out; }
+      @keyframes runic-board-shake {
+        0% { transform: translate3d(0, 0, 0); }
+        20% { transform: translate3d(-2.5px, 1.5px, 0); }
+        42% { transform: translate3d(2.5px, -1.5px, 0); }
+        65% { transform: translate3d(-1.5px, -1px, 0); }
+        84% { transform: translate3d(1px, 1px, 0); }
+        100% { transform: translate3d(0, 0, 0); }
+      }
+      @keyframes runic-score-bounce {
+        0% { transform: scale(1); color: #F3EAD8; }
+        38% { transform: scale(1.14); color: #EBD5A7; text-shadow: 0 0 10px rgba(212, 180, 117, 0.55); }
+        100% { transform: scale(1); color: #F3EAD8; }
+      }
+      @keyframes runic-score-glow {
+        0% { color: #F3EAD8; }
+        40% { color: #EBD5A7; text-shadow: 0 0 8px rgba(212, 180, 117, 0.45); }
+        100% { color: #F3EAD8; }
+      }
+      .runic-board-shake { animation: runic-board-shake 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+      .runic-score-bounce { display: inline-block; transform-origin: right center; animation: runic-score-bounce 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+      .runic-score-glow { display: inline-block; animation: runic-score-glow 0.28s ease-out; }
       @media (prefers-reduced-motion: reduce) {
         .runic-marquee-track { animation-play-state: paused !important; }
+        .runic-board-shake { animation: none !important; }
+        .runic-score-bounce { animation: runic-score-glow 0.24s ease-out !important; }
       }
     </style>
   <script type="importmap">
