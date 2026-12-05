@@ -20,6 +20,16 @@ import {
 
 export const SHARE_CODE_VERSION = 1;
 export const SHARE_RULES_VERSION = 1;
+export const DEFAULT_SHARE_BASE_URL = 'https://home.yesolve-studio.workers.dev/api/runic';
+
+const DEFAULT_TAUNT_TEMPLATES = [
+  '這關我 {{moves}} 步過，你行嗎？',
+  '{{moves}} 步搞定，敢來破我紀錄嗎？',
+  '才 {{moves}} 步就過了，換你試試。',
+  '這局 {{score}} 分，有種來打臉我。',
+  '同盤面 {{moves}} 步通關，不服來戰。',
+  '這難度我 {{moves}} 步收工，你要幾步？',
+] as const;
 
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -137,6 +147,8 @@ export interface BuildShareTextParams {
   shareCode: string;
   shareUrl?: string;
   beatRival?: boolean;
+  tauntLines?: readonly string[];
+  randomIndex?: number;
 }
 
 /** 計算 CRC-16/CCITT-FALSE（poly=0x1021, init=0xFFFF）。 */
@@ -529,44 +541,26 @@ export const verifyChallengeCode = (rawText: string): ChallengeVerifyResult => {
   };
 };
 
-/** 產生含 Wordle 節奏條、稱號、步數/標準步數、分數與挑戰碼的社群分享文案。 */
 export const buildShareText = (params: BuildShareTextParams): string => {
-  const stageName = params.stageName ?? params.stage.defaultName;
-  const badgeMeta = BADGE_META[params.badgeId] ?? BADGE_META.none;
-  const badgeLabel = params.badgeLabel ?? badgeMeta.defaultLabel;
-  const starBar = '⭐'.repeat(params.stars) + '☆'.repeat(Math.max(0, 3 - params.stars));
-  const rhythmLine = params.rhythm && params.rhythm.length > 0 ? formatRhythmBar(params.rhythm) : '';
+  const candidates =
+    params.tauntLines && params.tauntLines.length > 0
+      ? params.tauntLines
+      : DEFAULT_TAUNT_TEMPLATES;
+  const idx =
+    typeof params.randomIndex === 'number' && Number.isFinite(params.randomIndex)
+      ? Math.abs(Math.floor(params.randomIndex)) % candidates.length
+      : Math.floor(Math.random() * candidates.length);
+  const template = candidates[idx] ?? DEFAULT_TAUNT_TEMPLATES[0];
+  const taunt = template
+    .replace(/\{\{moves\}\}/g, String(params.clearMoves))
+    .replace(/\{\{score\}\}/g, params.clearScore.toLocaleString('en-US'));
 
-  const lines: string[] = [
-    `🔮 Runic 試煉 ${params.stage.code}｜${stageName} ${starBar}`,
-    `${badgeMeta.emoji} ${badgeLabel}${params.beatRival ? '（已擊敗對手戰帖！）' : ''}`,
-    `🎯 ${params.clearMoves} 步通關（標準 ${params.stage.parMoves} 步）｜分數 ${params.clearScore.toLocaleString('en-US')}`,
-  ];
+  const baseUrl = params.shareUrl || DEFAULT_SHARE_BASE_URL;
+  const separator = baseUrl.includes('?') ? '&' : '?';
+  const hasParam = /[?&]c=/i.test(baseUrl);
+  const link = hasParam
+    ? baseUrl
+    : `${baseUrl}${separator}c=${encodeURIComponent(params.shareCode)}`;
 
-  const extras: string[] = [];
-  if (typeof params.maxSingleMoveScore === 'number' && params.maxSingleMoveScore > 0) {
-    extras.push(`單步最高 ${params.maxSingleMoveScore}`);
-  }
-  if (typeof params.maxCombo === 'number' && params.maxCombo >= 2) {
-    extras.push(`最高連鎖 C${params.maxCombo}`);
-  }
-  if (extras.length > 0) {
-    lines.push(`⚡ ${extras.join('｜')}`);
-  }
-
-  if (rhythmLine) {
-    lines.push(rhythmLine);
-  }
-
-  lines.push(`⚔️ 同盤面戰帖碼：${params.shareCode}`);
-  if (params.shareUrl) {
-    const separator = params.shareUrl.includes('?') ? '&' : '?';
-    const hasParam = /[?&]c=/i.test(params.shareUrl);
-    const link = hasParam
-      ? params.shareUrl
-      : `${params.shareUrl}${separator}c=${encodeURIComponent(params.shareCode)}`;
-    lines.push(`🔗 ${link}`);
-  }
-
-  return lines.join('\n');
+  return `${taunt}\n${link}`;
 };

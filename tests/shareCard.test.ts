@@ -218,8 +218,8 @@ test('renderShareCardToCanvas renders all layers cleanly using only the two prim
     rightRuneImage: null,
   });
 
-  assert.equal(canvas.width, CARD_DIMENSIONS.width);
-  assert.equal(canvas.height, CARD_DIMENSIONS.height);
+  assert.equal(canvas.width, CARD_DIMENSIONS.width * CARD_DIMENSIONS.renderScale);
+  assert.equal(canvas.height, CARD_DIMENSIONS.height * CARD_DIMENSIONS.renderScale);
   assert.ok(drawnTexts.length > 10);
   assert.ok(drawnTexts.some(entry => entry.text.includes('RUNIC') || entry.text === 'R'));
   assert.ok(layout.secondaryStats.length === 3);

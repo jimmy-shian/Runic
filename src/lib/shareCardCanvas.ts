@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import { getArtImageUrl, getCachedRuneImage, getRuneImageUrl } from '../../runeAssets';
 import { DEFAULT_STAGE_AMBIENT, STAGE_AMBIENT_PROFILES, CARD_DIMENSIONS } from './shareCard/tokens';
 import {
@@ -37,13 +37,50 @@ interface ShareCardPlugin {
     title: string;
     filename: string;
   }): Promise<{ shared?: boolean }>;
+  shareText(options: {
+    text: string;
+    title: string;
+  }): Promise<{ shared?: boolean }>;
   saveImageToGallery(options: {
     dataUrl: string;
     filename: string;
   }): Promise<{ saved?: boolean; filename?: string; uri?: string }>;
+  getPendingLaunchUrl(): Promise<{ url?: string | null }>;
+  addListener(
+    eventName: 'appUrlOpen',
+    listenerFunc: (event: { url?: string }) => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 const ShareCard = registerPlugin<ShareCardPlugin>('ShareCard');
+
+export const getPendingLaunchUrl = async (): Promise<string | null> => {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const res = await ShareCard.getPendingLaunchUrl();
+    return res?.url ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const addAppUrlOpenListener = async (
+  onUrl: (url: string) => void,
+): Promise<(() => void) | null> => {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const handle = await ShareCard.addListener('appUrlOpen', event => {
+      if (event?.url) {
+        onUrl(event.url);
+      }
+    });
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return null;
+  }
+};
 
 export interface ShareOrCopyOptions {
   shareText: string;
@@ -157,8 +194,8 @@ export const drawShareCard = (
 const createOffscreenCanvas = (): HTMLCanvasElement | null => {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = CARD_DIMENSIONS.width;
-  canvas.height = CARD_DIMENSIONS.height;
+  canvas.width = CARD_DIMENSIONS.width * CARD_DIMENSIONS.renderScale;
+  canvas.height = CARD_DIMENSIONS.height * CARD_DIMENSIONS.renderScale;
   return canvas;
 };
 
@@ -322,7 +359,8 @@ export const shareOrCopyResult = async (
         const blob = await renderShareCardBlob(options.cardData);
         if (blob) {
           const file = new File([blob], filename, { type: 'image/png' });
-          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          const payloadWithFile: ShareData = { ...sharePayload, files: [file] };
+          if (typeof navigator.canShare !== 'function' || navigator.canShare(payloadWithFile)) {
             sharePayload.files = [file];
           }
         }
@@ -344,4 +382,40 @@ export const shareOrCopyResult = async (
   if (downloaded) return 'downloaded';
 
   return 'failed';
+};
+
+export const shareTextResult = async (options: {
+  shareText: string;
+  title?: string;
+}): Promise<ShareActionOutcome> => {
+  const title = options.title ?? 'Runic';
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const res = await ShareCard.shareText({
+        text: options.shareText,
+        title,
+      });
+      if (res?.shared !== false) {
+        return 'shared';
+      }
+    } catch {}
+  }
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title,
+        text: options.shareText,
+      });
+      return 'shared';
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') {
+        return 'failed';
+      }
+    }
+  }
+
+  const copied = await copyTextToClipboard(options.shareText);
+  return copied ? 'copied' : 'failed';
 };

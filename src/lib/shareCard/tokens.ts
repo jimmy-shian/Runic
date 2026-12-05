@@ -3,6 +3,7 @@ import { RuneLevel, RuneType } from '../../../types';
 export const CARD_DIMENSIONS = {
   width: 720,
   height: 960,
+  renderScale: 2,
   frameOuterInset: 24,
   frameInnerInset: 34,
   contentInsetX: 64,

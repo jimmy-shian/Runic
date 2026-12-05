@@ -14,7 +14,7 @@ import {
 } from '../src/game/stageCatalog';
 import { buildStageAchievementChecklist } from '../src/lib/stageAchievements';
 import { MoveRhythmTier } from '../src/game/stageEngine';
-import { buildShareText, VerifiedChallenge } from '../src/game/shareCode';
+import { buildShareText, DEFAULT_SHARE_BASE_URL, VerifiedChallenge } from '../src/game/shareCode';
 import {
   downloadShareCard,
   prepareShareCardAssets,
@@ -22,6 +22,7 @@ import {
   ShareActionOutcome,
   ShareCardData,
   shareOrCopyResult,
+  shareTextResult,
 } from '../src/lib/shareCardCanvas';
 
 export interface StageResultModalProps {
@@ -75,7 +76,7 @@ export const StarRating: React.FC<{
       <span
         key={idx}
         className={`${sizeClassName} inline-flex items-center justify-center font-bold leading-none ${
-          idx < stars ? 'text-[#E6C272]' : 'text-[#444649]'
+          idx < stars ? 'text-[#E6C272]' : 'text-[#5E4B38]'
         }`}
       >
         ★
@@ -83,43 +84,6 @@ export const StarRating: React.FC<{
     ))}
   </div>
 );
-
-/** 簡約 Wordle 步數節奏色條 */
-export const RhythmBarStrip: React.FC<{
-  rhythm: readonly MoveRhythmTier[];
-  title?: string;
-  showLegend?: boolean;
-  compact?: boolean;
-}> = ({ rhythm, title, compact = false }) => {
-  if (rhythm.length === 0) return null;
-
-  const RHYTHM_COLORS: Record<MoveRhythmTier, string> = {
-    none: 'bg-[#343638]',
-    basic: 'bg-[#475569]',
-    good: 'bg-[#10b981]',
-    great: 'bg-[#f59e0b]',
-    epic: 'bg-[#a855f7]',
-  };
-
-  return (
-    <div className="rounded-[4px] bg-[#0d0e0f] border border-[#343638] px-3 py-2">
-      {title && (
-        <div className="flex items-center justify-between text-[11px] text-[#898D8D] mb-1.5 font-mono-num">
-          <span>{title}</span>
-          <span>{rhythm.length} 步</span>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-center gap-1">
-        {rhythm.map((tier, idx) => (
-          <span
-            key={idx}
-            className={`${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} rounded-[2px] ${RHYTHM_COLORS[tier] || 'bg-[#343638]'}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-};
 
 /**
  * 參照 redesign/result.svg 規範：
@@ -144,8 +108,13 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
   onWatchRivalReplay,
 }) => {
   const { t } = useTranslation();
-  const [feedback, setFeedback] = useState<{ kind: ShareActionOutcome; text: string } | null>(null);
-  const [busyAction, setBusyAction] = useState<'share' | 'download' | null>(null);
+  const [feedback, setFeedback] = useState<{
+    kind: ShareActionOutcome;
+    text: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
+  const [busyAction, setBusyAction] = useState<'share' | 'shareText' | 'download' | null>(null);
   const [previewCardUrl, setPreviewCardUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -162,7 +131,8 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
   useEffect(() => {
     if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), 2600);
+    const duration = feedback.actionLabel ? 6000 : 2600;
+    const timer = window.setTimeout(() => setFeedback(null), duration);
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
@@ -258,37 +228,85 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
     beatRival,
   ]);
 
+  const buildCurrentShareText = () => {
+    if (!replayCode) return '';
+    const rawTaunts = t('challenge.taunts', { returnObjects: true });
+    const tauntLines = Array.isArray(rawTaunts)
+      ? rawTaunts.filter((item): item is string => typeof item === 'string')
+      : undefined;
+    return buildShareText({
+      stage,
+      stageName,
+      clearMoves: effectiveMoves,
+      clearScore: metrics.score,
+      maxSingleMoveScore: metrics.maxSingleMoveScore,
+      maxCombo: metrics.maxCombo,
+      stars,
+      badgeId,
+      badgeLabel,
+      rhythm,
+      shareCode: replayCode,
+      shareUrl: DEFAULT_SHARE_BASE_URL,
+      tauntLines,
+      beatRival,
+    });
+  };
+
+  const handleShareText = async () => {
+    if (!replayCode || busyAction) return;
+    setBusyAction('shareText');
+    try {
+      const shareText = buildCurrentShareText();
+      const result = await shareTextResult({
+        shareText,
+        title: `Runic ${stage.code} ${stageName}`,
+      });
+      setFeedback({
+        kind: result,
+        text:
+          result === 'shared'
+            ? t('result.sharedFeedback', { defaultValue: '已開啟分享' })
+            : result === 'copied'
+              ? t('result.copiedFeedback', { defaultValue: '已複製戰報與戰帖碼' })
+              : t('result.shareFailedFeedback', { defaultValue: '操作未完成' }),
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleShare = async () => {
     if (!replayCode || !cardData || busyAction) return;
     setBusyAction('share');
     try {
-      const shareText = buildShareText({
-        stage,
-        stageName,
-        clearMoves: effectiveMoves,
-        clearScore: metrics.score,
-        maxSingleMoveScore: metrics.maxSingleMoveScore,
-        maxCombo: metrics.maxCombo,
-        stars,
-        badgeId,
-        badgeLabel,
-        rhythm,
-        shareCode: replayCode,
-        beatRival,
-      });
+      const shareText = buildCurrentShareText();
+      const shareTitle = `Runic ${stage.code} ${stageName}`;
       const result = await shareOrCopyResult({
         shareText,
         cardData,
-        title: `Runic ${stage.code} ${stageName}`,
+        title: shareTitle,
       });
       const messageMap: Record<ShareActionOutcome, string> = {
-        shared: t('result.sharedFeedback', { defaultValue: '已開啟分享（含圖卡與戰帖碼）' }),
-        copied: t('result.copiedFeedback', { defaultValue: '戰帖代碼與戰報已複製至剪貼簿' }),
+        shared: t('result.sharedFeedback', { defaultValue: '已開啟分享' }),
+        copied: t('result.copiedFeedback', { defaultValue: '已複製戰報與戰帖碼' }),
         copied_and_downloaded: t('result.copiedWithCardFeedback', { defaultValue: '已複製戰報並下載戰績圖卡' }),
         downloaded: t('result.downloadedFeedback', { defaultValue: '戰績圖卡已下載' }),
         failed: t('result.shareFailedFeedback', { defaultValue: '操作未完成' }),
       };
-      setFeedback({ kind: result, text: messageMap[result] });
+      setFeedback({
+        kind: result,
+        text: messageMap[result],
+        actionLabel:
+          result === 'shared'
+            ? t('result.sendTextButton', { defaultValue: '發送文字' })
+            : undefined,
+        onAction:
+          result === 'shared'
+            ? () => {
+                void shareTextResult({ shareText, title: shareTitle });
+              }
+            : undefined,
+      });
     } finally {
       setBusyAction(null);
     }
@@ -336,24 +354,24 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.96, y: 8, opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="w-full max-w-[390px] max-h-[92vh] overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl bg-[#151617] border border-[#343638] shadow-2xl p-4 sm:p-5 text-[#F4F2EC] flex flex-col justify-between"
+            className="w-full max-w-[390px] max-h-[92vh] overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl bg-[#14110E] border border-[#3D3126] shadow-2xl p-4 sm:p-5 text-[#F3EAD8] flex flex-col justify-between"
           >
             {isCleared ? (
               <div className="flex flex-col">
-                <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-[#343638]">
+                <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-[#3D3126]">
                   <button
                     type="button"
                     onClick={onGoHome}
-                    className="text-[#BBBDBA] hover:text-[#F4F2EC] py-0.5 tracking-wide shrink-0 whitespace-nowrap"
+                    className="text-[#CBBFA9] hover:text-[#F3EAD8] py-0.5 tracking-wide shrink-0 whitespace-nowrap"
                   >
                     {t('common.backShort', { defaultValue: '返回' })}
                   </button>
-                  <span className="font-gameSerif text-sm font-semibold text-[#F4F2EC] text-center leading-tight min-w-0">
+                  <span className="font-gameSerif text-sm font-semibold text-[#F3EAD8] text-center leading-tight min-w-0">
                     {stage.code} {stageName}
                   </span>
                   <span
                     className={`text-xs shrink-0 whitespace-nowrap ${
-                      isNewRecord ? 'text-[#E6C272] font-semibold' : 'text-[#BBBDBA]'
+                      isNewRecord ? 'text-[#E6C272] font-semibold' : 'text-[#CBBFA9]'
                     }`}
                   >
                     {isNewRecord
@@ -364,7 +382,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                 <div className="mt-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-2xl sm:text-3xl font-gameSerif font-bold text-[#F4F2EC] tracking-tight leading-none">
+                    <h2 className="text-2xl sm:text-3xl font-gameSerif font-bold text-[#F3EAD8] tracking-tight leading-none">
                       {t('result.clearedTitle', { defaultValue: '試煉通關！' })}
                     </h2>
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#D4B475] font-medium">
@@ -375,14 +393,14 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                   <div className="shrink-0 pt-0.5 flex flex-col items-end">
                     <StarRating stars={stars} sizeClassName="w-6 h-6 text-xl" gapClassName="gap-1" />
-                    <span className="text-[10px] text-[#898D8D] font-mono-num mt-0.5">
+                    <span className="text-[10px] text-[#9B8D7A] font-mono-num mt-0.5">
                       {stars} / 3 ★
                     </span>
                   </div>
                 </div>
 
                 {matchingRival && rivalComparison !== null && (
-                  <div className="mt-2.5 pt-2 border-t border-[#292B2D] text-[11px] leading-snug">
+                  <div className="mt-2.5 pt-2 border-t border-[#27211B] text-[11px] leading-snug">
                     <div className="font-semibold text-[#EBD5A7]">
                       {rivalComparison === 1
                         ? t('result.rivalWinTitle', { defaultValue: '踢館成功・反下戰帖！' })
@@ -397,7 +415,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                                 defaultValue: '步數打平，只差分數！同盤面立即重來',
                               })}
                     </div>
-                    <div className="text-[#898D8D] mt-0.5">
+                    <div className="text-[#9B8D7A] mt-0.5">
                       {t('result.rivalLoseDesc', {
                         rivalMoves: matchingRival.clearMoves,
                         rivalScore: matchingRival.clearScore.toLocaleString(),
@@ -411,14 +429,14 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                 <div className="flex items-end justify-between gap-2">
                   <div>
-                    <div className="text-[11px] text-[#898D8D] font-medium tracking-wide">
+                    <div className="text-[11px] text-[#9B8D7A] font-medium tracking-wide">
                       {t('result.totalScoreLabel', { defaultValue: '含省步獎勵總分' })}
                     </div>
-                    <div className="text-3xl sm:text-4xl font-gameNum font-bold text-[#F4F2EC] tracking-tight leading-none whitespace-nowrap mt-1">
+                    <div className="text-3xl sm:text-4xl font-gameNum font-bold text-[#F3EAD8] tracking-tight leading-none whitespace-nowrap mt-1">
                       {totalScore.toLocaleString()}
                     </div>
                   </div>
-                  <div className="text-right text-[11px] text-[#898D8D] font-mono-num leading-snug">
+                  <div className="text-right text-[11px] text-[#9B8D7A] font-mono-num leading-snug">
                     <div>
                       {t('result.baseScore', { defaultValue: '基礎得分' })}{' '}
                       <span className="text-[#DCD5C8]">{metrics.score.toLocaleString()}</span>
@@ -434,26 +452,26 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="min-w-0 text-left">
-                    <div className="text-[11px] text-[#898D8D] tracking-wide whitespace-nowrap">
+                    <div className="text-[11px] text-[#9B8D7A] tracking-wide whitespace-nowrap">
                       {t('result.movesLabel', { defaultValue: '通關步數' })}
                     </div>
-                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F4F2EC] mt-0.5 whitespace-nowrap tracking-tight leading-none">
+                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F3EAD8] mt-0.5 whitespace-nowrap tracking-tight leading-none">
                       {effectiveMoves}
                     </div>
                   </div>
                   <div className="min-w-0 text-center">
-                    <div className="text-[11px] text-[#898D8D] tracking-wide whitespace-nowrap">
+                    <div className="text-[11px] text-[#9B8D7A] tracking-wide whitespace-nowrap">
                       {t('result.maxSingleMove', { defaultValue: '單步最高' })}
                     </div>
-                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F4F2EC] mt-0.5 whitespace-nowrap tracking-tight leading-none">
+                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F3EAD8] mt-0.5 whitespace-nowrap tracking-tight leading-none">
                       {metrics.maxSingleMoveScore.toLocaleString()}
                     </div>
                   </div>
                   <div className="min-w-0 text-right">
-                    <div className="text-[11px] text-[#898D8D] tracking-wide whitespace-nowrap">
+                    <div className="text-[11px] text-[#9B8D7A] tracking-wide whitespace-nowrap">
                       {t('result.maxCombo', { defaultValue: '最高連鎖' })}
                     </div>
-                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F4F2EC] mt-0.5 whitespace-nowrap tracking-tight leading-none">
+                    <div className="text-lg sm:text-xl font-gameNum font-bold text-[#F3EAD8] mt-0.5 whitespace-nowrap tracking-tight leading-none">
                       C{metrics.maxCombo}
                     </div>
                   </div>
@@ -462,7 +480,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                 <div className="w-full h-[1px] bg-[#2c2e31] my-3" />
 
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#898D8D] font-medium tracking-wide">
+                  <div className="flex items-center justify-between text-[11px] text-[#9B8D7A] font-medium tracking-wide">
                     <span>{t('result.achievementListTitle', { defaultValue: '星級與成就清單' })}</span>
                     <span className="font-mono-num text-[#E6C272]">{stars}/3 ★</span>
                   </div>
@@ -505,7 +523,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                             </span>
                             <span
                               className={`min-w-0 truncate ${
-                                item.achieved ? 'text-[#F4F2EC]' : 'text-[#898D8D]'
+                                item.achieved ? 'text-[#F3EAD8]' : 'text-[#9B8D7A]'
                               }`}
                             >
                               {label}
@@ -514,7 +532,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                           <span
                             className={`shrink-0 whitespace-nowrap text-[11px] font-mono-num ${
-                              item.achieved ? 'text-[#5BC290]' : 'text-[#626667]'
+                              item.achieved ? 'text-[#5BC290]' : 'text-[#736654]'
                             }`}
                           >
                             {item.achieved
@@ -531,7 +549,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
 
                   {checklist.unlockedHonors.length > 0 && (
                     <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-[#898D8D] mr-0.5">
+                      <span className="text-[10px] text-[#9B8D7A] mr-0.5">
                         {t('result.honorsUnlockedLabel', { defaultValue: '本局榮譽' })}
                       </span>
                       {checklist.unlockedHonors.map((honor) => (
@@ -540,7 +558,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                           className={`text-[11px] px-2 py-0.5 rounded-[3px] border leading-snug ${
                             honor.isPrimary
                               ? 'border-[#D4B475]/60 bg-[#241f15] text-[#EBD5A7] font-medium'
-                              : 'border-[#343638] bg-[#1c1e21] text-[#BBBDBA]'
+                              : 'border-[#3D3126] bg-[#1E1914] text-[#CBBFA9]'
                           }`}
                         >
                           {t(honor.labelKey, { defaultValue: honor.defaultLabel })}
@@ -555,7 +573,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={onWatchRivalReplay}
-                    className="w-full py-2 px-3 rounded-[4px] border border-[#343638] bg-[#1e2022] hover:bg-[#292B2D] text-[#BBBDBA] hover:text-[#F4F2EC] text-xs font-medium tracking-wide mt-2 transition"
+                    className="w-full py-2 px-3 rounded-[4px] border border-[#3D3126] bg-[#211B16] hover:bg-[#27211B] text-[#CBBFA9] hover:text-[#F3EAD8] text-xs font-medium tracking-wide mt-2 transition"
                   >
                     {t('result.watchRivalReplay', { defaultValue: '觀看對手重播' })}
                   </button>
@@ -566,7 +584,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={onNextStage}
-                    className="w-full h-11 bg-[#F4F2EC] hover:bg-white text-[#151617] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-3 active:scale-[0.99] transition shadow-md"
+                    className="w-full h-11 bg-[#F3EAD8] hover:bg-white text-[#14110E] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-3 active:scale-[0.99] transition shadow-md"
                   >
                     <span className="font-gameSans tracking-wider">
                       {t('result.nextStage', { defaultValue: '下一關' })}
@@ -577,7 +595,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="w-full h-11 bg-[#F4F2EC] hover:bg-white text-[#151617] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-3 active:scale-[0.99] transition shadow-md"
+                    className="w-full h-11 bg-[#F3EAD8] hover:bg-white text-[#14110E] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-3 active:scale-[0.99] transition shadow-md"
                   >
                     <span className="font-gameSans tracking-wider">
                       {t('result.retryNow', { defaultValue: '重來一局' })}
@@ -591,7 +609,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="text-xs font-medium text-[#BBBDBA] hover:text-[#F4F2EC] py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap"
+                    className="text-xs font-medium text-[#CBBFA9] hover:text-[#F3EAD8] py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap"
                   >
                     {t('result.retrySameBoard', { defaultValue: '同盤面重來' })}
                   </button>
@@ -602,7 +620,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                       onClick={() => {
                         void handlePreviewCard();
                       }}
-                      className="text-xs font-medium text-[#BBBDBA] hover:text-[#F4F2EC] py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap"
+                      className="text-xs font-medium text-[#CBBFA9] hover:text-[#F3EAD8] py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap"
                     >
                       {t('result.previewCard', { defaultValue: '檢視圖卡' })}
                     </button>
@@ -612,7 +630,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                     type="button"
                     onClick={handleShare}
                     disabled={busyAction !== null || !cardData}
-                    className="text-xs font-medium text-[#F4F2EC] hover:text-white py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap disabled:opacity-50"
+                    className="text-xs font-medium text-[#F3EAD8] hover:text-white py-1.5 tracking-wide active:scale-95 transition shrink-0 whitespace-nowrap disabled:opacity-50"
                   >
                     {t('result.shareButton', { defaultValue: '分享戰報' })}
                   </button>
@@ -621,61 +639,61 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
             ) : (
               /* ========== 未通關畫面 (步數用盡) ========== */
               <div className="flex flex-col">
-                <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-[#343638]">
+                <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-[#3D3126]">
                   <button
                     type="button"
                     onClick={onGoHome}
-                    className="text-[#BBBDBA] hover:text-[#F4F2EC] py-0.5 tracking-wide shrink-0 whitespace-nowrap"
+                    className="text-[#CBBFA9] hover:text-[#F3EAD8] py-0.5 tracking-wide shrink-0 whitespace-nowrap"
                   >
                     {t('common.backShort', { defaultValue: '返回' })}
                   </button>
-                  <span className="font-gameSerif text-sm font-semibold text-[#F4F2EC] text-center leading-tight min-w-0">
+                  <span className="font-gameSerif text-sm font-semibold text-[#F3EAD8] text-center leading-tight min-w-0">
                     {stage.code} {stageName}
                   </span>
                   <span className="w-8 shrink-0" />
                 </div>
 
                 <div className="mt-3">
-                  <h2 className="text-2xl sm:text-3xl font-gameSerif font-bold text-[#F4F2EC] tracking-tight leading-none">
+                  <h2 className="text-2xl sm:text-3xl font-gameSerif font-bold text-[#F3EAD8] tracking-tight leading-none">
                     {t('result.failedTitle', { defaultValue: '試煉未達成' })}
                   </h2>
-                  <p className="text-xs text-[#898D8D] mt-1.5">
+                  <p className="text-xs text-[#9B8D7A] mt-1.5">
                     {t('result.failedSubtitle', { defaultValue: '步數已用盡' })}  ·  {effectiveMoves}/{stage.moveLimit} 步
                   </p>
                 </div>
 
-                <div className="w-full h-[1px] bg-[#343638] my-3" />
+                <div className="w-full h-[1px] bg-[#3D3126] my-3" />
 
                 {/* 目標進度明細 */}
                 <div className="flex flex-col gap-3 py-1">
-                  <div className="text-xs text-[#898D8D]">
+                  <div className="text-xs text-[#9B8D7A]">
                     {t('result.goalsProgress', { defaultValue: '目標進度' })}
                   </div>
                   {goalEvaluation.goals.map((item, idx) => {
                     const pct = Math.min(100, Math.round((item.current / Math.max(1, item.target)) * 100));
                     return (
                       <div key={idx} className="flex flex-col gap-1 text-xs">
-                        <div className="flex items-center justify-between text-[#BBBDBA]">
+                        <div className="flex items-center justify-between text-[#CBBFA9]">
                           <span>{formatStageGoalLabel(item.goal, t)}</span>
-                          <span className="font-mono-num font-bold text-[#F4F2EC]">
+                          <span className="font-mono-num font-bold text-[#F3EAD8]">
                             {item.current.toLocaleString()} / {item.target.toLocaleString()}
                           </span>
                         </div>
-                        <div className="w-full h-1 bg-[#343638] rounded-full overflow-hidden">
-                          <div className="h-full bg-[#F4F2EC] rounded-full" style={{ width: `${pct}%` }} />
+                        <div className="w-full h-1 bg-[#3D3126] rounded-full overflow-hidden">
+                          <div className="h-full bg-[#F3EAD8] rounded-full" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="w-full h-[1px] bg-[#343638] my-3" />
+                <div className="w-full h-[1px] bg-[#3D3126] my-3" />
 
                 {/* 底部操作：主按鈕同盤面重來，次按鈕返回首頁 */}
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="w-full h-11 bg-[#F4F2EC] hover:bg-white text-[#151617] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-2 active:scale-[0.99] transition shadow-md"
+                  className="w-full h-11 bg-[#F3EAD8] hover:bg-white text-[#14110E] rounded-[5px] px-5 flex items-center justify-between font-bold text-sm tracking-wide mt-2 active:scale-[0.99] transition shadow-md"
                 >
                   <span className="font-gameSans tracking-wider">
                     {t('result.retryNow', { defaultValue: '同盤面重來' })}
@@ -687,7 +705,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={onGoHome}
-                    className="text-xs text-[#898D8D] hover:text-[#F4F2EC] py-1.5 tracking-wide transition whitespace-nowrap"
+                    className="text-xs text-[#9B8D7A] hover:text-[#F3EAD8] py-1.5 tracking-wide transition whitespace-nowrap"
                   >
                     {t('result.goHome', { defaultValue: '返回首頁' })}
                   </button>
@@ -703,17 +721,17 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
               onClick={() => setPreviewCardUrl(null)}
             >
               <div
-                className="w-full max-w-[360px] flex flex-col items-center gap-3 rounded-xl bg-[#151617] border border-[#343638] p-3.5 shadow-2xl"
+                className="w-full max-w-[360px] flex flex-col items-center gap-3 rounded-xl bg-[#14110E] border border-[#3D3126] p-3.5 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="w-full flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[#F4F2EC]">
+                  <span className="font-medium text-[#F3EAD8]">
                     {t('result.previewCard', { defaultValue: '檢視圖卡' })}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewCardUrl(null)}
-                    className="text-[#BBBDBA] hover:text-[#F4F2EC] px-2 py-0.5 rounded border border-[#343638] bg-[#1e2022] shrink-0 whitespace-nowrap"
+                    className="text-[#CBBFA9] hover:text-[#F3EAD8] px-2 py-0.5 rounded border border-[#3D3126] bg-[#211B16] shrink-0 whitespace-nowrap"
                   >
                     {t('common.close', { defaultValue: '關閉' })}
                   </button>
@@ -722,7 +740,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                 <img
                   src={previewCardUrl}
                   alt={`Runic ${stage.code} ${stageName}`}
-                  className="w-full max-h-[66vh] object-contain rounded-lg border border-[#343638] shadow-xl"
+                  className="w-full max-h-[66vh] object-contain rounded-lg border border-[#3D3126] shadow-xl"
                 />
 
                 <div className="w-full flex items-center gap-2">
@@ -732,7 +750,7 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                       void handleDownloadCard();
                     }}
                     disabled={busyAction !== null}
-                    className="flex-1 h-10 rounded-[5px] bg-[#1e2022] hover:bg-[#292B2D] border border-[#343638] text-[#F4F2EC] text-xs font-medium whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50"
+                    className="flex-1 h-10 rounded-[5px] bg-[#211B16] hover:bg-[#27211B] border border-[#3D3126] text-[#F3EAD8] text-xs font-medium whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50"
                   >
                     {busyAction === 'download'
                       ? t('result.downloadingCard', { defaultValue: '儲存中...' })
@@ -741,10 +759,20 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      void handleShareText();
+                    }}
+                    disabled={busyAction !== null}
+                    className="flex-1 h-10 rounded-[5px] bg-[#211B16] hover:bg-[#27211B] border border-[#3D3126] text-[#F3EAD8] text-xs font-medium whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50"
+                  >
+                    {t('result.sendTextButton', { defaultValue: '發送文字' })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       void handleShare();
                     }}
                     disabled={busyAction !== null}
-                    className="flex-1 h-10 rounded-[5px] bg-[#F4F2EC] hover:bg-white text-[#151617] text-xs font-bold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50"
+                    className="flex-1 h-10 rounded-[5px] bg-[#F3EAD8] hover:bg-white text-[#14110E] text-xs font-bold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50"
                   >
                     {t('result.shareButton', { defaultValue: '分享戰報' })}
                   </button>
@@ -753,22 +781,35 @@ export const StageResultModal: React.FC<StageResultModalProps> = ({
             </div>
           )}
 
-          {/* 固定浮動回饋 Toast（外層 flex 置中避免 motion.div transform 覆寫 -translate-x-1/2，不撐開主彈窗版面） */}
           <AnimatePresence>
             {feedback && (
-              <div className="pointer-events-none fixed bottom-6 inset-x-0 z-[80] flex justify-center px-4">
+              <div
+                className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4"
+                style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)' }}
+              >
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
                   transition={{ duration: 0.16 }}
-                  className={`max-w-[90vw] px-4 py-2 rounded-full border shadow-2xl text-xs font-medium text-center backdrop-blur-md ${
+                  className={`pointer-events-auto max-w-[92vw] px-4 py-2 rounded-full border shadow-2xl text-xs font-medium backdrop-blur-md flex items-center gap-3 ${
                     feedback.kind === 'failed'
                       ? 'bg-[#2a1518]/95 border-rose-500/50 text-rose-200'
-                      : 'bg-[#1e2022]/95 border-[#414345] text-[#F4F2EC]'
+                      : 'bg-[#211B16]/95 border-[#594734] text-[#F3EAD8]'
                   }`}
                 >
-                  {feedback.text}
+                  <span>{feedback.text}</span>
+                  {feedback.actionLabel && feedback.onAction && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        feedback.onAction?.();
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-[#F3EAD8] hover:bg-white text-[#14110E] text-[11px] font-bold whitespace-nowrap active:scale-95 transition shrink-0"
+                    >
+                      {feedback.actionLabel}
+                    </button>
+                  )}
                 </motion.div>
               </div>
             )}

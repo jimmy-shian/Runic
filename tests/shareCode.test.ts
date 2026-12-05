@@ -98,9 +98,13 @@ test('extractShareCode parses wrapped Wordle share text, URL ?c= links, and Croc
     badgeId: verified.challenge.badgeId,
     rhythm: verified.challenge.rhythm,
     shareCode: s5.code,
-    shareUrl: 'https://home.yesolve-studio.workers.dev/runic/',
+    shareUrl: 'https://home.yesolve-studio.workers.dev/runic',
+    randomIndex: 0,
   });
-  assert.ok(shareText.includes(s5.rhythmBar));
+  const shareLines = shareText.split('\n');
+  assert.equal(shareLines.length, 2);
+  assert.equal(shareText.includes(s5.rhythmBar), false);
+  assert.equal(shareLines[1], `https://home.yesolve-studio.workers.dev/runic?c=${encodeURIComponent(s5.code)}`);
   assert.ok(shareText.includes(s5.code));
 
   const fromText = verifyChallengeCode(shareText);

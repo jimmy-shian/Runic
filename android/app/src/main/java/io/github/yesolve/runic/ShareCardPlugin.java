@@ -13,6 +13,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
+import androidx.core.app.ShareCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -33,6 +34,50 @@ import java.util.Locale;
 public class ShareCardPlugin extends Plugin {
 
     private static final String TAG = "ShareCardPlugin";
+    private String pendingLaunchUrl = null;
+
+    @Override
+    public void load() {
+        Activity activity = getActivity();
+        if (activity != null) {
+            captureLaunchIntent(activity.getIntent(), false);
+        }
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        captureLaunchIntent(intent, true);
+    }
+
+    private void captureLaunchIntent(Intent intent, boolean notify) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+            return;
+        }
+        Uri data = intent.getData();
+        if (data == null) {
+            return;
+        }
+        String url = data.toString();
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        if (notify && hasListeners("appUrlOpen")) {
+            JSObject event = new JSObject();
+            event.put("url", url);
+            notifyListeners("appUrlOpen", event);
+        } else {
+            pendingLaunchUrl = url;
+        }
+    }
+
+    @PluginMethod
+    public void getPendingLaunchUrl(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("url", pendingLaunchUrl);
+        pendingLaunchUrl = null;
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void shareImageWithText(PluginCall call) {
@@ -72,14 +117,26 @@ public class ShareCardPlugin extends Plugin {
 
         activity.runOnUiThread(() -> {
             try {
-                Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                shareIntent.setType("image/png");
+                ShareCompat.IntentBuilder builder = new ShareCompat.IntentBuilder(activity)
+                    .setType("image/*")
+                    .setStream(contentUri)
+                    .setSubject(shareTitle)
+                    .setChooserTitle(shareTitle);
+                if (!shareText.isEmpty()) {
+                    builder.setText(shareText);
+                }
+
+                Intent shareIntent = builder.getIntent();
+                shareIntent.setAction(Intent.ACTION_SEND);
                 shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
                 if (!shareText.isEmpty()) {
                     shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
                 }
-                shareIntent.putExtra(Intent.EXTRA_SUBJECT, shareTitle);
-                shareIntent.setClipData(ClipData.newRawUri("", contentUri));
+                ClipData clipData = ClipData.newUri(context.getContentResolver(), shareTitle, contentUri);
+                if (!shareText.isEmpty()) {
+                    clipData.addItem(context.getContentResolver(), new ClipData.Item(shareText));
+                }
+                shareIntent.setClipData(clipData);
                 shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
                 Intent chooser = Intent.createChooser(shareIntent, shareTitle);
@@ -92,6 +149,45 @@ public class ShareCardPlugin extends Plugin {
             } catch (Exception e) {
                 Log.e(TAG, "Failed to launch share chooser", e);
                 call.reject("Failed to open share chooser", e);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing()) {
+            call.reject("Activity unavailable");
+            return;
+        }
+
+        String text = call.getString("text", "");
+        String title = call.getString("title", "Runic");
+        final String shareText = text != null ? text : "";
+        if (shareText.trim().isEmpty()) {
+            call.reject("Missing share text");
+            return;
+        }
+        final String shareTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Runic";
+
+        activity.runOnUiThread(() -> {
+            try {
+                Intent textIntent = new Intent(Intent.ACTION_SEND);
+                textIntent.setType("text/plain");
+                textIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                textIntent.putExtra(Intent.EXTRA_SUBJECT, shareTitle);
+                textIntent.putExtra(Intent.EXTRA_TITLE, shareTitle);
+
+                Intent chooser = Intent.createChooser(textIntent, shareTitle);
+                chooser.putExtra(Intent.EXTRA_TITLE, shareTitle);
+                activity.startActivity(chooser);
+
+                JSObject result = new JSObject();
+                result.put("shared", true);
+                call.resolve(result);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to launch text share chooser", e);
+                call.reject("Failed to open text share chooser", e);
             }
         });
     }

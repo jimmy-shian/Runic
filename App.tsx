@@ -16,7 +16,6 @@ import { HomeHub } from './components/HomeHub';
 import { ChallengePreviewModal } from './components/ChallengePreviewModal';
 import { StageResultModal } from './components/StageResultModal';
 import { HelpModal } from './components/HelpModal';
-import { RuneStatsModal } from './components/RuneStatsModal';
 import { CollectionModal } from './components/CollectionModal';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -30,12 +29,18 @@ import {
 import { getStageSolution, getStageSolutionGuide } from './src/game/stageSolutions';
 import {
   buildShareText,
+  DEFAULT_SHARE_BASE_URL,
   encodeL1SummaryCode,
   VerifiedChallenge,
   VerifiedL2Challenge,
   verifyChallengeCode,
 } from './src/game/shareCode';
-import { shareOrCopyResult } from './src/lib/shareCardCanvas';
+import {
+  addAppUrlOpenListener,
+  getPendingLaunchUrl,
+  shareOrCopyResult,
+  shareTextResult,
+} from './src/lib/shareCardCanvas';
 import {
   isStageMainlineUnlocked,
   loadStageStorage,
@@ -63,19 +68,33 @@ const App: React.FC = () => {
   const [pendingChallenge, setPendingChallenge] = useState<VerifiedChallenge | null>(null);
   const [replayReturnView, setReplayReturnView] = useState<'home' | 'stage'>('stage');
   const [replayMode, setReplayMode] = useState<'rival' | 'solution'>('rival');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{
+    message: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = useCallback((message: string) => {
-    if (toastTimerRef.current !== null) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setToastMessage(message);
-    toastTimerRef.current = setTimeout(() => {
-      toastTimerRef.current = null;
-      setToastMessage(null);
-    }, 2600);
-  }, []);
+  const showToast = useCallback(
+    (
+      message: string,
+      options?: { actionLabel?: string; onAction?: () => void; durationMs?: number },
+    ) => {
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current);
+      }
+      setToastState({
+        message,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      toastTimerRef.current = setTimeout(() => {
+        toastTimerRef.current = null;
+        setToastState(null);
+      }, options?.durationMs ?? 2600);
+    },
+    [],
+  );
 
   useEffect(
     () => () => {
@@ -129,39 +148,78 @@ const App: React.FC = () => {
     };
   }, [initAudio]);
 
-  // 啟動時解析 URL `?c=...` 戰績碼，合法則自動彈出挑戰預覽並清除 query 避免重複觸發
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const url = new URL(window.location.href);
-      const rawCode = url.searchParams.get('c');
-      if (!rawCode) return;
+  const handleIncomingChallengeUrl = useCallback(
+    (rawUrl: string): boolean => {
+      try {
+        const url = new URL(rawUrl);
+        const rawCode = url.searchParams.get('c');
+        if (!rawCode) return false;
 
-      const verified = verifyChallengeCode(rawCode);
-      if (verified.ok) {
-        setPendingChallenge(verified.challenge);
-      } else if ('errorCode' in verified) {
-        const errText = t(`challenge.errors.${verified.errorCode}`, {
-          version: verified.rulesVersion ?? '?',
-          move: (verified.failedMoveIndex ?? 0) + 1,
-          defaultValue: t('challenge.errors.unknown', { defaultValue: '戰帖碼解析失敗，請確認內容後再試。' }),
-        });
-        showToast(errText);
+        const verified = verifyChallengeCode(rawCode);
+        if (verified.ok) {
+          setPendingChallenge(verified.challenge);
+        } else if ('errorCode' in verified) {
+          const errText = t(`challenge.errors.${verified.errorCode}`, {
+            version: verified.rulesVersion ?? '?',
+            move: (verified.failedMoveIndex ?? 0) + 1,
+            defaultValue: t('challenge.errors.unknown', { defaultValue: '戰帖碼解析失敗，請確認內容後再試。' }),
+          });
+          showToast(errText);
+        }
+        return true;
+      } catch {
+        return false;
       }
+    },
+    [showToast, t],
+  );
 
-      url.searchParams.delete('c');
-      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-      window.history.replaceState(window.history.state, '', nextUrl);
-    } catch {
-      // 忽略異常 URL
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const handled = handleIncomingChallengeUrl(window.location.href);
+      if (handled) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('c');
+          const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+          window.history.replaceState(window.history.state, '', nextUrl);
+        } catch {}
+      }
     }
-  }, [showToast, t]);
+
+    let disposed = false;
+    let removeListener: (() => void) | null = null;
+
+    void getPendingLaunchUrl().then(launchUrl => {
+      if (!disposed && launchUrl) {
+        handleIncomingChallengeUrl(launchUrl);
+      }
+    });
+
+    void addAppUrlOpenListener(openedUrl => {
+      if (!disposed) {
+        handleIncomingChallengeUrl(openedUrl);
+      }
+    }).then(cleanup => {
+      if (disposed) {
+        cleanup?.();
+      } else {
+        removeListener = cleanup;
+      }
+    });
+
+    return () => {
+      disposed = true;
+      removeListener?.();
+    };
+  }, [handleIncomingChallengeUrl]);
 
   // 無盡模式邏輯（完全保留原有 runic.saveState.v1 與行為）
   const {
     grid,
     swapSignal,
     swappingPair,
+    feedbackEvent: endlessFeedbackEvent,
     score,
     moves,
     isProcessing,
@@ -180,7 +238,6 @@ const App: React.FC = () => {
   });
 
   const [showHelp, setShowHelp] = useState(false);
-  const [showStats, setShowStats] = useState(false);
   const [showCollection, setShowCollection] = useState(false);
   const [showAnnouncement, setShowAnnouncement] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -189,7 +246,6 @@ const App: React.FC = () => {
   const isModalOverlayOpen =
     showAnnouncement ||
     showHelp ||
-    showStats ||
     showCollection ||
     Boolean(pendingChallenge) ||
     isStageResultOpen;
@@ -207,20 +263,25 @@ const App: React.FC = () => {
     onBeforeEnter: closeMenu,
   });
 
-  const isMobilePortraitFullscreen = !isLandscape && isFullscreen && isMobileDevice;
+  const isGameFullscreen = view !== 'home' && isFullscreen;
+  const isMobilePortraitFullscreen = !isLandscape && isGameFullscreen && isMobileDevice;
   const hasEndlessSave = moves > 0 || score > 0 || loadRunicSave() !== null;
+
+  useEffect(() => {
+    if (view === 'home') {
+      void suspendFullscreen();
+    }
+  }, [view, suspendFullscreen]);
 
   const handleGoHome = useCallback(() => {
     setIsMenuOpen(false);
     if (stageLogic.isReplaying) {
       stageLogic.stopReplay();
     }
-    if (isFullscreen) {
-      void suspendFullscreen();
-    }
+    void suspendFullscreen();
     setStageStorage(loadStageStorage());
     setView('home');
-  }, [suspendFullscreen, isFullscreen, stageLogic]);
+  }, [suspendFullscreen, stageLogic]);
 
   const handleEnterEndless = useCallback(() => {
     setIsMenuOpen(false);
@@ -288,12 +349,13 @@ const App: React.FC = () => {
   const handleStopReplay = useCallback(() => {
     stageLogic.stopReplay();
     if (replayReturnView === 'home') {
+      void suspendFullscreen();
       setStageStorage(loadStageStorage());
       setView('home');
     } else {
       stageLogic.restartStage();
     }
-  }, [replayReturnView, stageLogic]);
+  }, [replayReturnView, stageLogic, suspendFullscreen]);
 
   const handleShareStageBest = useCallback(
     async (stageId: number) => {
@@ -329,10 +391,10 @@ const App: React.FC = () => {
           badgeId,
         });
 
-      const baseUrl =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}${window.location.pathname}`
-          : undefined;
+      const rawTaunts = t('challenge.taunts', { returnObjects: true });
+      const tauntLines = Array.isArray(rawTaunts)
+        ? rawTaunts.filter((item): item is string => typeof item === 'string')
+        : undefined;
 
       const shareText = buildShareText({
         stage: stageDef,
@@ -346,12 +408,14 @@ const App: React.FC = () => {
         badgeLabel,
         rhythm: verifiedL2?.rhythm,
         shareCode,
-        shareUrl: baseUrl,
+        shareUrl: DEFAULT_SHARE_BASE_URL,
+        tauntLines,
       });
 
+      const shareTitle = `Runic ${stageDef.code} ${stageName}`;
       const outcome = await shareOrCopyResult({
         shareText,
-        title: `Runic ${stageDef.code} ${stageName}`,
+        title: shareTitle,
         cardData: {
           stage: stageDef,
           stageName,
@@ -370,7 +434,13 @@ const App: React.FC = () => {
       });
 
       if (outcome === 'shared') {
-        showToast(t('home.shareShared', { defaultValue: '已開啟分享（含圖卡與戰帖碼）' }));
+        showToast(t('home.shareShared', { defaultValue: '已開啟分享' }), {
+          actionLabel: t('result.sendTextButton', { defaultValue: '發送文字' }),
+          onAction: () => {
+            void shareTextResult({ shareText, title: shareTitle });
+          },
+          durationMs: 6000,
+        });
       } else if (outcome === 'copied_and_downloaded') {
         showToast(t('result.copiedWithCardFeedback', { defaultValue: '已複製戰報並下載戰績圖卡' }));
       } else if (outcome === 'copied') {
@@ -391,10 +461,6 @@ const App: React.FC = () => {
     onGoHome: handleGoHome,
     onOpenCollection: () => {
       setShowCollection(true);
-      setIsMenuOpen(false);
-    },
-    onOpenStats: () => {
-      setShowStats(true);
       setIsMenuOpen(false);
     },
     onReshuffle: () => {
@@ -423,10 +489,6 @@ const App: React.FC = () => {
       setShowCollection(true);
       setIsMenuOpen(false);
     },
-    onOpenStats: () => {
-      setShowStats(true);
-      setIsMenuOpen(false);
-    },
     onReset: () => {
       stageLogic.restartStage();
       setIsMenuOpen(false);
@@ -446,6 +508,8 @@ const App: React.FC = () => {
     grid,
     swapSignal,
     swappingPair,
+    feedbackEvent: endlessFeedbackEvent,
+    feedbackSpeedScale: 1,
     isProcessing,
     onInteraction: handleInteraction,
     onDiscard: handleDiscard,
@@ -460,6 +524,8 @@ const App: React.FC = () => {
     grid: stageLogic.grid,
     swapSignal: stageLogic.swapSignal,
     swappingPair: stageLogic.swappingPair,
+    feedbackEvent: stageLogic.feedbackEvent,
+    feedbackSpeedScale: stageLogic.isReplaying ? stageLogic.replaySpeed : 1,
     isProcessing: stageLogic.isProcessing,
     onInteraction: stageLogic.handleInteraction,
     onDiscard: stageLogic.handleDiscard,
@@ -531,7 +597,6 @@ const App: React.FC = () => {
       soundEnabled={props.soundEnabled}
       hideReshuffle={'hideReshuffle' in props ? props.hideReshuffle : false}
       onOpenCollection={props.onOpenCollection}
-      onOpenStats={props.onOpenStats}
       onReshuffle={'onReshuffle' in props ? props.onReshuffle : undefined}
       onReset={props.onReset}
       onOpenHelp={props.onOpenHelp}
@@ -546,18 +611,19 @@ const App: React.FC = () => {
 
   return (
     <div
-      className="h-[100dvh] max-h-[100dvh] w-full bg-[#151617] text-[#F4F2EC] flex flex-col items-center justify-center font-sans overflow-hidden select-none"
+      className="h-[100dvh] max-h-[100dvh] w-full bg-[#14110E] text-[#F3EAD8] flex flex-col items-center justify-center font-sans overflow-hidden select-none"
       style={{
-        paddingTop: isFullscreen
-          ? 'max(env(safe-area-inset-top, 0px), 6px)'
+        backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(200, 155, 84, 0.09), transparent 58%)',
+        paddingTop: isGameFullscreen
+          ? '4px'
           : 'max(env(safe-area-inset-top, 0px), 6px)',
-        paddingBottom: isFullscreen
-          ? 'max(env(safe-area-inset-bottom, 0px), 6px)'
+        paddingBottom: isGameFullscreen
+          ? '4px'
           : 'max(env(safe-area-inset-bottom, 0px), 6px)',
-        paddingLeft: isFullscreen
+        paddingLeft: isGameFullscreen
           ? 'max(env(safe-area-inset-left, 0px), 2px)'
           : 'max(env(safe-area-inset-left, 0px), 8px)',
-        paddingRight: isFullscreen
+        paddingRight: isGameFullscreen
           ? 'max(env(safe-area-inset-right, 0px), 2px)'
           : 'max(env(safe-area-inset-right, 0px), 8px)',
       }}
@@ -588,7 +654,6 @@ const App: React.FC = () => {
               soundEnabled={soundEnabled}
               onToggleSound={() => setSoundEnabled(value => !value)}
               onOpenCollection={() => setShowCollection(true)}
-              onOpenStats={() => setShowStats(true)}
               onOpenHelp={() => setShowHelp(true)}
               onEnterEndless={handleEnterEndless}
               onSelectStage={handleSelectStage}
@@ -636,9 +701,9 @@ const App: React.FC = () => {
                 <div className="flex-1 min-h-0 flex flex-col justify-center">
                   <StageHud {...stageHudSharedProps} layout="landscape" />
                 </div>
-                <div className="text-[10px] text-[#898D8D] leading-relaxed bg-[#1e2022]/70 p-2 rounded-[4px] border border-[#343638] shrink-0">
+                <div className="text-[10px] text-[#9B8D7A] leading-relaxed bg-[#211B16]/70 p-2 rounded-[4px] border border-[#3D3126] shrink-0">
                   <p>{t('game.hintMatch')}</p>
-                  <p className="mt-0.5 text-[#626667]">{t('game.hintVoid')}</p>
+                  <p className="mt-0.5 text-[#736654]">{t('game.hintVoid')}</p>
                 </div>
               </div>
 
@@ -705,7 +770,7 @@ const App: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className={`shrink-0 ${isFullscreen ? 'mt-1' : 'mt-1'} text-center text-[10px] text-[#898D8D] font-medium`}>
+                <div className={`shrink-0 ${isFullscreen ? 'mt-1' : 'mt-1'} text-center text-[10px] text-[#9B8D7A] font-medium`}>
                   {t('game.hintMatch')} · {t('game.hintVoid')}
                 </div>
               )}
@@ -758,9 +823,9 @@ const App: React.FC = () => {
                     onGoHome={handleGoHome}
                   />
                 </div>
-                <div className="text-[10px] text-[#898D8D] leading-relaxed bg-[#1e2022]/70 p-2 rounded-[4px] border border-[#343638] shrink-0">
+                <div className="text-[10px] text-[#9B8D7A] leading-relaxed bg-[#211B16]/70 p-2 rounded-[4px] border border-[#3D3126] shrink-0">
                   <p>{t('game.hintMatch')}</p>
-                  <p className="mt-0.5 text-[#626667]">{t('game.hintVoid')}</p>
+                  <p className="mt-0.5 text-[#736654]">{t('game.hintVoid')}</p>
                 </div>
               </div>
 
@@ -779,7 +844,7 @@ const App: React.FC = () => {
           /* ========== 直向模式 (Portrait)（移除頂端廣告位，僅保留底部廣告位） ========== */
           <div className={`w-full h-full ${isFullscreen ? 'max-w-[600px]' : 'max-w-[500px]'} flex flex-col items-center justify-between overflow-hidden`}>
             {/* 第一區：暖灰階 HUD */}
-            <div className={`w-full shrink-0 flex flex-col gap-1.5 ${isMobilePortraitFullscreen ? 'pt-0.5' : 'pt-1'} z-30`}>
+            <div className={`w-full shrink-0 flex flex-col gap-1.5 ${isMobilePortraitFullscreen ? 'pt-0' : 'pt-1'} z-30`}>
               {!isFullscreen ? (
                 <EndlessHud
                   score={score}
@@ -813,7 +878,7 @@ const App: React.FC = () => {
                 className="flex-[0.35] min-h-0 w-full pointer-events-none"
               />
               <BoardStage {...endlessBoardStageProps} isLandscape={false} />
-              <div className="shrink-0 mt-1 text-center text-[10px] text-[#898D8D] font-medium">
+              <div className="shrink-0 mt-1 text-center text-[10px] text-[#9B8D7A] font-medium">
                 {t('game.hintMatch')} · {t('game.hintVoid')}
               </div>
               <div
@@ -870,33 +935,39 @@ const App: React.FC = () => {
       <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />
 
       <AnimatePresence>
-        <RuneStatsModal
-          isOpen={showStats}
-          onClose={() => setShowStats(false)}
-          stats={view === 'stage' ? stageLogic.metrics.runeStats : runeStats}
-        />
-      </AnimatePresence>
-
-      <AnimatePresence>
         <CollectionModal
           isOpen={showCollection}
           onClose={() => setShowCollection(false)}
           collection={collection}
+          runStats={view === 'home' ? undefined : view === 'stage' ? stageLogic.metrics.runeStats : runeStats}
         />
       </AnimatePresence>
 
-      {/* 簡潔 Toast 通知（外層 flex 置中避免 motion.div transform 覆寫 -translate-x-1/2） */}
       <AnimatePresence>
-        {toastMessage && (
-          <div className="pointer-events-none fixed bottom-6 inset-x-0 z-[260] flex justify-center px-4">
+        {toastState && (
+          <div
+            className="pointer-events-none fixed inset-x-0 z-[260] flex justify-center px-4"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)' }}
+          >
             <motion.div
               initial={{ opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.96 }}
               transition={{ duration: 0.18 }}
-              className="max-w-[90vw] px-4 py-2 rounded-full bg-[#1e2022]/95 border border-[#414345] text-[#F4F2EC] text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md text-center"
+              className="pointer-events-auto max-w-[92vw] px-4 py-2 rounded-full bg-[#211B16]/95 border border-[#594734] text-[#F3EAD8] text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md flex items-center gap-3"
             >
-              {toastMessage}
+              <span>{toastState.message}</span>
+              {toastState.actionLabel && toastState.onAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toastState.onAction?.();
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-[#F3EAD8] hover:bg-white text-[#14110E] text-[11px] font-bold whitespace-nowrap active:scale-95 transition shrink-0"
+                >
+                  {toastState.actionLabel}
+                </button>
+              )}
             </motion.div>
           </div>
         )}

@@ -349,14 +349,22 @@ export const renderShareCardToCanvas = (
   artAssets: ShareCardArtAssets,
 ): ShareCardLayoutPlan => {
   const layout = buildShareCardLayout(data);
-  canvas.width = CARD_DIMENSIONS.width;
-  canvas.height = CARD_DIMENSIONS.height;
+  const scale = CARD_DIMENSIONS.renderScale;
+  canvas.width = CARD_DIMENSIONS.width * scale;
+  canvas.height = CARD_DIMENSIONS.height * scale;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return layout;
 
   const ambient = STAGE_AMBIENT_PROFILES[data.stage.id] ?? DEFAULT_STAGE_AMBIENT;
   const seed = data.stage.id * 131 + data.clearScore * 7 + data.clearMoves * 19;
+
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) {
+    ctx.imageSmoothingQuality = 'high';
+  }
 
   drawAlchemyBackdrop(ctx, seed, ambient, artAssets.backdropImage ?? null);
   drawClassicalFrame(ctx);
@@ -366,6 +374,8 @@ export const renderShareCardToCanvas = (
   drawScoreBandLayer(ctx, layout);
   drawSecondaryStatsLayer(ctx, layout);
   drawFooterCodeLayer(ctx, layout);
+
+  ctx.restore();
 
   return layout;
 };
