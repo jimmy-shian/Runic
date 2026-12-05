@@ -141,7 +141,7 @@ export const useFullscreen = ({ isMobileDevice, onBeforeEnter }: UseFullscreenOp
   }, [applyExitFullscreen]);
 
   const suspendFullscreen = useCallback(async () => {
-    if (!fsIntentRef.current) return;
+    if (!fsIntentRef.current && !Capacitor.isNativePlatform()) return;
     await applyExitFullscreen();
   }, [applyExitFullscreen]);
 

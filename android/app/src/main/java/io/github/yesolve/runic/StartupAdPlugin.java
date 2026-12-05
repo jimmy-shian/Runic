@@ -77,14 +77,8 @@ public class StartupAdPlugin extends Plugin {
             resolveLoaded(call, false);
             return;
         }
-        // 橫幅槽矮於 128dp（例如 56dp 條狀）放不下 120dp MediaView：只嘗試 320x50 Banner AdView。
-        final boolean bannerOnly = compact && h > 0 && h < MIN_COMPACT_NATIVE_HEIGHT_DP;
+        final boolean compactStrip = compact && h > 0 && h < MIN_COMPACT_NATIVE_HEIGHT_DP;
         final boolean bannerFits = w >= AdSize.BANNER.getWidth();
-        if (bannerOnly && !bannerFits) {
-            Log.i(TAG, "slot too small for 320x50 Banner AdView, skip: widthDp=" + w + " heightDp=" + h);
-            resolveLoaded(call, false);
-            return;
-        }
 
         call.setKeepAlive(true);
         final int generation = loadGeneration.incrementAndGet();
@@ -107,13 +101,6 @@ public class StartupAdPlugin extends Plugin {
             }
             if (settled.get()) return;
 
-            if (bannerOnly) {
-                Log.i(TAG, "compact slot heightDp=" + h + " < " + MIN_COMPACT_NATIVE_HEIGHT_DP + ", loading Banner AdView directly");
-                loadBannerAdView(activity, call, adUnitId, (float) x, (float) y, (float) w, (float) h,
-                    generation, settled, handler, timeout);
-                return;
-            }
-
             AdLoader loader = new AdLoader.Builder(activity, adUnitId)
                 .forNativeAd(ad -> {
                     if (settled.get()) { ad.destroy(); return; }
@@ -125,9 +112,21 @@ public class StartupAdPlugin extends Plugin {
                         }
                         return;
                     }
-                    // 開場維持 NvidiaPatch 對齊的垂直卡片（寬度至少 240dp）；橫幅用槽實際寬度（已確認 >= 240dp）。
                     float widthDp = compact ? (float) w : (float) Math.max(MIN_NATIVE_WIDTH_DP, w);
-                    NativeAdView adView = NativeAdCardFactory.buildNativeAdView(activity, ad, widthDp, compact);
+                    if (compactStrip && ad.getMediaContent() != null && ad.getMediaContent().hasVideoContent()) {
+                        ad.destroy();
+                        if (bannerFits) {
+                            loadBannerAdView(activity, call, adUnitId, (float) x, (float) y, (float) w, (float) h,
+                                generation, settled, handler, timeout);
+                        } else if (settled.compareAndSet(false, true)) {
+                            handler.removeCallbacks(timeout);
+                            resolveLoaded(call, false);
+                        }
+                        return;
+                    }
+                    NativeAdView adView = compactStrip
+                        ? NativeAdCardFactory.buildCompactStripAdView(activity, ad, widthDp)
+                        : NativeAdCardFactory.buildNativeAdView(activity, ad, widthDp, compact);
                     float density = activity.getResources().getDisplayMetrics().density;
                     adView.measure(
                         View.MeasureSpec.makeMeasureSpec(Math.round(widthDp * density), View.MeasureSpec.EXACTLY),
@@ -360,6 +359,18 @@ public class StartupAdPlugin extends Plugin {
         nativeAdView = container;
         bannerAdView = adView;
         return true;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        loadGeneration.incrementAndGet();
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.runOnUiThread(this::hideOverlayInternal);
+        } else {
+            hideOverlayInternal();
+        }
+        super.handleOnDestroy();
     }
 
     private void hideOverlayInternal() {

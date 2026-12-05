@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.android.gms.ads.MediaContent;
@@ -45,8 +46,8 @@ final class NativeAdCardFactory {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(orientation);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#1E2022"));
-        bg.setStroke(dp(density, 1), Color.parseColor("#343638"));
+        bg.setColor(Color.parseColor("#211B16"));
+        bg.setStroke(dp(density, 1), Color.parseColor("#3D3126"));
         bg.setCornerRadius(dp(density, cornerDp));
         card.setBackground(bg);
         int pad = dp(density, padDp);
@@ -66,7 +67,7 @@ final class NativeAdCardFactory {
     ) {
         Button cta = new Button(activity);
         cta.setText(TextUtils.isEmpty(ad.getCallToAction()) ? "瞭解更多" : ad.getCallToAction());
-        cta.setTextColor(Color.parseColor("#151617"));
+        cta.setTextColor(Color.parseColor("#14110E"));
         cta.setAllCaps(false);
         cta.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
         cta.setTypeface(Typeface.DEFAULT_BOLD);
@@ -79,7 +80,7 @@ final class NativeAdCardFactory {
             cta.setPadding(dp(density, 10), 0, dp(density, 10), 0);
         }
         GradientDrawable ctaBg = new GradientDrawable();
-        ctaBg.setColor(Color.parseColor("#F4F2EC"));
+        ctaBg.setColor(Color.parseColor("#F3EAD8"));
         ctaBg.setCornerRadius(dp(density, cornerDp));
         cta.setBackground(ctaBg);
         LinearLayout.LayoutParams ctaLp = new LinearLayout.LayoutParams(
@@ -128,8 +129,58 @@ final class NativeAdCardFactory {
             Math.round(widthDp * density),
             ViewGroup.LayoutParams.WRAP_CONTENT,
             mediaView,
+            null,
             headlineView,
             bodyView,
+            cta,
+            ad
+        );
+    }
+
+    static NativeAdView buildCompactStripAdView(Activity activity, NativeAd ad, float widthDp) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        LinearLayout card = createCardContainer(activity, density, LinearLayout.HORIZONTAL, 6, 8);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView iconView = null;
+        if (ad.getIcon() != null && ad.getIcon().getDrawable() != null) {
+            iconView = new ImageView(activity);
+            iconView.setImageDrawable(ad.getIcon().getDrawable());
+            iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            int iconSize = dp(density, 36);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+            iconLp.rightMargin = dp(density, 8);
+            iconView.setLayoutParams(iconLp);
+            card.addView(iconView);
+        }
+
+        LinearLayout centerCol = new LinearLayout(activity);
+        centerCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams centerLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        centerLp.rightMargin = dp(density, 8);
+        centerCol.setLayoutParams(centerLp);
+
+        centerCol.addView(createBadgeRow(activity, ad, density));
+
+        TextView headlineView = createHeadlineView(activity, ad, density, 12, 2);
+        if (headlineView != null) {
+            headlineView.setMaxLines(1);
+            centerCol.addView(headlineView);
+        }
+        card.addView(centerCol);
+
+        Button cta = createCtaButton(activity, ad, density, 32, 11, 6, false, 0);
+        card.addView(cta);
+
+        return finalizeNativeAdView(
+            activity,
+            card,
+            Math.round(widthDp * density),
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            null,
+            iconView,
+            headlineView,
+            null,
             cta,
             ad
         );
@@ -147,7 +198,7 @@ final class NativeAdCardFactory {
         if (mediaContent != null) {
             float inner = widthDp - 24f;
             float ratio = mediaContent.getAspectRatio() > 0f ? mediaContent.getAspectRatio() : 1.77f;
-            int mediaHeight = (int) Math.max(dp(density, 140), Math.min(dp(density, 220), inner / ratio));
+            int mediaHeight = Math.max(dp(density, 140), Math.min(dp(density, 220), Math.round((inner / ratio) * density)));
             mediaView = new MediaView(activity);
             LinearLayout.LayoutParams mediaLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, mediaHeight);
@@ -165,7 +216,7 @@ final class NativeAdCardFactory {
         if (ad.getStarRating() != null && ad.getStarRating() > 0) {
             TextView stars = new TextView(activity);
             stars.setText("★ " + ad.getStarRating());
-            stars.setTextColor(Color.parseColor("#F4F2EC"));
+            stars.setTextColor(Color.parseColor("#F3EAD8"));
             stars.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -184,6 +235,7 @@ final class NativeAdCardFactory {
             Math.round(widthDp * density),
             ViewGroup.LayoutParams.WRAP_CONTENT,
             mediaView,
+            null,
             headlineView,
             bodyView,
             cta,
@@ -194,12 +246,12 @@ final class NativeAdCardFactory {
     private static TextView createAdBadge(Activity activity, float density) {
         TextView badge = new TextView(activity);
         badge.setText("廣告");
-        badge.setTextColor(Color.parseColor("#BBBDBA"));
+        badge.setTextColor(Color.parseColor("#CBBFA9"));
         badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.parseColor("#292B2D"));
-        badgeBg.setStroke(dp(density, 1), Color.parseColor("#37393B"));
+        badgeBg.setColor(Color.parseColor("#27211B"));
+        badgeBg.setStroke(dp(density, 1), Color.parseColor("#433629"));
         badgeBg.setCornerRadius(dp(density, 4));
         badge.setBackground(badgeBg);
         badge.setPadding(dp(density, 6), dp(density, 2), dp(density, 6), dp(density, 2));
@@ -219,7 +271,7 @@ final class NativeAdCardFactory {
         if (!TextUtils.isEmpty(ad.getAdvertiser())) {
             TextView advertiser = new TextView(activity);
             advertiser.setText(ad.getAdvertiser());
-            advertiser.setTextColor(Color.parseColor("#898D8D"));
+            advertiser.setTextColor(Color.parseColor("#9B8D7A"));
             advertiser.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             advertiser.setMaxLines(1);
             advertiser.setEllipsize(TextUtils.TruncateAt.END);
@@ -239,7 +291,7 @@ final class NativeAdCardFactory {
         }
         TextView headlineView = new TextView(activity);
         headlineView.setText(ad.getHeadline());
-        headlineView.setTextColor(Color.parseColor("#F4F2EC"));
+        headlineView.setTextColor(Color.parseColor("#F3EAD8"));
         headlineView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
         headlineView.setTypeface(Typeface.DEFAULT_BOLD);
         headlineView.setMaxLines(2);
@@ -265,7 +317,7 @@ final class NativeAdCardFactory {
         }
         TextView bodyView = new TextView(activity);
         bodyView.setText(ad.getBody());
-        bodyView.setTextColor(Color.parseColor("#BBBDBA"));
+        bodyView.setTextColor(Color.parseColor("#CBBFA9"));
         bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
         bodyView.setMaxLines(maxLines);
         bodyView.setEllipsize(TextUtils.TruncateAt.END);
@@ -285,6 +337,7 @@ final class NativeAdCardFactory {
         int cardWidthPx,
         int cardHeightPx,
         MediaView mediaView,
+        ImageView iconView,
         TextView headlineView,
         TextView bodyView,
         Button cta,
@@ -297,6 +350,7 @@ final class NativeAdCardFactory {
 
         // 註冊資產 views（曝光/點擊歸因必需），順序：先註冊後 setNativeAd
         if (mediaView != null) adView.setMediaView(mediaView);
+        if (iconView != null) adView.setIconView(iconView);
         if (headlineView != null) adView.setHeadlineView(headlineView);
         if (bodyView != null) adView.setBodyView(bodyView);
         View advertiserView = card.findViewWithTag(TAG_ADVERTISER);

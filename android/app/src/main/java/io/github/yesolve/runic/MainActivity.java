@@ -9,6 +9,7 @@ import android.view.OrientationEventListener;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.gms.ads.MobileAds;
 
 public class MainActivity extends BridgeActivity {
     private OrientationEventListener portraitFlipListener;
@@ -25,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StartupAdPlugin.class);
         registerPlugin(ShareCardPlugin.class);
         super.onCreate(savedInstanceState);
+        new Thread(() -> MobileAds.initialize(getApplicationContext(), status -> {})).start();
 
         portraitFlipListener = new OrientationEventListener(this, SensorManager.SENSOR_DELAY_NORMAL) {
             @Override
